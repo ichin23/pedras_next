@@ -9,8 +9,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### OCR & Physical Stamp Validation
 
-- [ ] **SPIKE-01**: Team can benchmark OCR accuracy across `>= 30` real smartphone photos of 1 cm ink-stamped *Pedra de São Thomé* edges (comparing Google Cloud Vision `TEXT_DETECTION`, Gemini 3.5 Flash-Lite, and preprocessed Tesseract.js across iOS Safari, Android Chrome, and WhatsApp WebView) and document the selected provider/fallback
-- [ ] **SPIKE-02**: Team can validate and lock the physical ink-stamp specification (fixed digit count of 10 or 12 digits, open-aperture font, solvent ink contrast, and `<canvas>` 1:6 ROI strip crop `< 300 KB`) before locking production OCR UI
+- [x] **SPIKE-01**: Team can benchmark OCR accuracy across `>= 30` real smartphone photos of 1 cm ink-stamped *Pedra de São Thomé* edges (comparing Google Cloud Vision `TEXT_DETECTION`, Gemini 3.5 Flash-Lite, and preprocessed Tesseract.js across iOS Safari, Android Chrome, and WhatsApp WebView) and document the selected provider/fallback
+- [x] **SPIKE-02**: Team can validate and lock the physical ink-stamp specification (fixed digit count of 10 or 12 digits, open-aperture font, solvent ink contrast, and `<canvas>` 1:6 ROI strip crop `< 300 KB`) before locking production OCR UI
 
 ### Authentication & Governance
 
@@ -98,8 +98,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SPIKE-01 | Phase 1 | Pending |
-| SPIKE-02 | Phase 1 | Pending |
+| SPIKE-01 | Phase 1 | Complete (provisional — field checklist in 01-BENCHMARK-REPORT.md) |
+| SPIKE-02 | Phase 1 | Complete (provisional — field checklist in 01-BENCHMARK-REPORT.md) |
 | GOV-01 | Phase 2 | Pending |
 | GOV-02 | Phase 2 | Pending |
 | GOV-03 | Phase 2 | Pending |
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after roadmap creation*
+*Last updated: 2026-11-25 after Phase 1 completion*

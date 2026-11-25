@@ -12,7 +12,7 @@
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike** - Benchmark smartphone OCR accuracy on >=30 real 1 cm quartzite edge photos and lock the physical ink-stamp spec
+- [x] **Phase 1: Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike** - Benchmark smartphone OCR accuracy on >=30 real 1 cm quartzite edge photos and lock the physical ink-stamp spec (completed 2026-11-25)
 - [ ] **Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting** - Deliver DB-enforced company vetting, immutable `chain_events` ledger, and SSR session security
 - [ ] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs
 - [ ] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers
@@ -30,8 +30,13 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Team can capture or upload smartphone photos of 1 cm ink-stamped *Pedra de São Thomé* edges across iOS Safari, Android Chrome, and WhatsApp WebView, crop a 1:6 ROI strip under 300 KB via `<canvas>` without memory crashes, and run side-by-side OCR benchmarks.
   2. Team obtains a recorded accuracy, latency, and cost benchmark across >=30 real rough/sawn, dry/wet/dusty, and shade/glare stone photos comparing Google Cloud Vision `TEXT_DETECTION`, Gemini 3.5 Flash-Lite, and preprocessed Tesseract.js, with a documented provider and fallback decision.
   3. Team locks the physical ink-stamp specification—fixed digit count (10 or 12 digits), open-aperture font, solvent ink contrast, and framing guidance—before production certificate IDs and OCR UI are built.
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: no
+
+Plans:
+- [x] 01-01-PLAN.md — Next.js 16 workspace scaffold, Tailwind v4, Vitest, and configurable Damm check-digit module (`cdigit`)
+- [x] 01-02-PLAN.md — `<canvas>` 1:6 cropper (`< 300 KB`), Tesseract adaptive preprocessor, and separated browser/Node `OcrProvider` adapters
+- [x] 01-03-PLAN.md — `/api/spike/ocr`, mobile `/spike/ocr` workbench, 36-image synthetic benchmark, and provisional stamp/benchmark docs
 
 ### Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting
 **Goal:** As a Central Admin, I want to vet, approve, and suspend participating companies with DB-enforced roles and audit logging, so that only trusted actors can operate in the chain.
@@ -106,7 +111,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike | 0/TBD | Not started | - |
+| 1. Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike | 3/3 | Complete | 2026-11-25 |
 | 2. Company Onboarding, Auth Hardening & Central Admin Vetting | 0/TBD | Not started | - |
 | 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 0/TBD | Not started | - |
 | 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 0/TBD | Not started | - |

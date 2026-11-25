@@ -38,7 +38,7 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 - **Domain Problem:** Dishonest manufacturers and resellers pass off look-alike stones as genuine *Pedra de São Thomé*. Origin certification anchored at vetted quarries plus visible downstream custody progress protects legitimate producers and end buyers.
 - **Chain Flow:** `Mineradora` → `Beneficiamento` (mandatory first hop; parent block splits into linked child certificates) → flexible forward-only progression through `Importadora`, `Distribuidora`, `Loja`, and `Consumidor final` (intermediate stages like `Importadora` or `Distribuidora` may be skipped when not part of a sale).
 - **Physical Marking Constraint:** Certificate numbers are ink-stamped onto the side edge of the stone (~1 cm height) on rough quartzite. Standard QR codes do not fit reliably; camera-photo OCR with manual confirmation/fallback is required.
-- **Prior Exploration Artifacts:** See `.planning/notes/pedras-sao-thome-traceability.md` and `.planning/research/questions.md`. Note that real-world OCR read rates on 1 cm ink-stamped rough quartzite edges remain **unresolved/unverifiable** until validated against actual stone photos.
+- **Prior Exploration Artifacts:** See `.planning/notes/pedras-sao-thome-traceability.md`, `.planning/research/questions.md`, `.planning/phases/01-ocr-stamp-spike/01-BENCHMARK-REPORT.md`, and `.planning/phases/01-ocr-stamp-spike/01-STAMP-SPEC.md`. Real-world OCR read rates on 1 cm ink-stamped rough quartzite edges remain **pending physical field capture** (`01-BENCHMARK-REPORT.md` Section 2) after automated 36-fixture pipeline validation.
 
 ## Constraints
 
@@ -59,6 +59,8 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 | Numeric-only certificate ID + Damm check digit, ink-stamped on 1 cm stone edge | Fits narrow 1 cm edge, avoids alphanumeric OCR confusion (`5/S`, `8/B`, `2/Z`, `0/D`), and catches single-digit/transposition errors immediately | — Pending |
 | Public lookup (no login) + `Consumidor final` claim/lock on delivery | Removes friction for buyer verification while flagging cloned ink-stamped numbers reused after delivery | — Pending |
 | `pt-BR` UI only in v1 | Focuses v1 delivery on core local chain adoption; defer i18n to v2 | — Pending |
+| Next.js 16 + Tailwind v4 + Vitest production workspace initialized in Phase 1 | Reuses `src/lib/damm/damm.ts`, `<canvas>` 1:6 cropper, and pluggable `OcrProvider` adapters directly across Phases 2–6 | ✓ Good |
+| Provisional 10-digit Damm code (`XXX-XXX-XXXX`, parameterized via `CERT_CODE_LENGTH`) + pluggable `OcrProvider` adapters | Keeps OCR provider (`google-vision`, `gemini`, `tesseract`) and digit length swappable until physical quarry photo benchmark confirms accuracy | — Pending |
 
 ## Evolution
 
@@ -78,4 +80,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 after initialization*
+*Last updated: 2026-11-25 after Phase 1*
