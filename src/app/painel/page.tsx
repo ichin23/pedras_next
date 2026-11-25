@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowRight,
   Ban,
   Building2,
   CheckCircle2,
   Clock,
+  Hammer,
   History,
   LogOut,
   ShieldCheck,
@@ -22,6 +24,7 @@ import {
   CardTitle,
 } from '@/components/ui/primitives';
 import { requireAuthenticatedContext } from '@/lib/auth/session';
+import { formatCertificateCode } from '@/lib/damm/damm';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { formatCnpj } from '@/lib/validation/cnpj';
 import {
@@ -29,7 +32,8 @@ import {
   COMPANY_ROLE_LABELS,
   COMPANY_STATUS_LABELS,
 } from '@/lib/validation/governance';
-import type { CompanyRole, Json } from '@/types/database.types';
+import { CERTIFICATE_EVENT_LABELS } from '@/lib/validation/mint';
+import type { ChainEventScope, CompanyRole, Json } from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,12 +61,35 @@ function summarizeEventMetadata(metadata: Json): string {
   const record = metadata as Record<string, Json | undefined>;
   const parts: string[] = [];
 
+  if (
+    typeof record.certificate_code === 'string' &&
+    record.certificate_code.trim().length > 0
+  ) {
+    parts.push(`Certificado ${formatCertificateCode(record.certificate_code)}`);
+  }
+
+  if (typeof record.stone_variety === 'string' && record.stone_variety.trim().length > 0) {
+    parts.push(record.stone_variety);
+  }
+
+  if (typeof record.quarry_lot_ref === 'string' && record.quarry_lot_ref.trim().length > 0) {
+    parts.push(`Lote ${record.quarry_lot_ref}`);
+  }
+
+  if (typeof record.initial_weight_kg === 'number' && Number.isFinite(record.initial_weight_kg)) {
+    parts.push(`${record.initial_weight_kg} kg`);
+  }
+
   if (typeof record.assigned_role === 'string' && record.assigned_role in COMPANY_ROLE_LABELS) {
     parts.push(`Papel oficial: ${COMPANY_ROLE_LABELS[record.assigned_role as CompanyRole]}`);
   } else if (typeof record.desired_role === 'string' && record.desired_role in COMPANY_ROLE_LABELS) {
     parts.push(`Papel: ${COMPANY_ROLE_LABELS[record.desired_role as CompanyRole]}`);
   } else if (typeof record.role === 'string' && record.role in COMPANY_ROLE_LABELS) {
     parts.push(`Papel: ${COMPANY_ROLE_LABELS[record.role as CompanyRole]}`);
+  }
+
+  if (typeof record.dispatch_note === 'string' && record.dispatch_note.trim().length > 0) {
+    parts.push(`Despacho: ${record.dispatch_note}`);
   }
 
   if (typeof record.reason === 'string' && record.reason.trim().length > 0) {
@@ -77,12 +104,12 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
     case 'mineradora':
       return [
         {
-          title: 'Emissão de blocos na jazida (Fase 3)',
+          title: 'Emissão de blocos na jazida',
           detail:
             'Registro de blocos brutos com identificador Damm exclusivo para carimbo na borda de 1 cm.',
         },
         {
-          title: 'Transferência obrigatória ao Beneficiamento (Fase 3)',
+          title: 'Transferência obrigatória ao Beneficiamento',
           detail:
             'Envio em duas etapas exclusivamente para empresas aprovadas com papel de Beneficiamento.',
         },
@@ -90,7 +117,7 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
     case 'beneficiamento':
       return [
         {
-          title: 'Recebimento de blocos da Mineradora (Fase 3)',
+          title: 'Recebimento de blocos da Mineradora',
           detail:
             'Confirmação física de custódia em duas etapas antes do corte ou beneficiamento.',
         },
@@ -230,13 +257,90 @@ export default async function PainelPage() {
 
   const company = ctx.company;
   const supabase = await createServerSupabaseClient();
-  const { data: recentEvents } = await supabase
-    .from('chain_events')
-    .select('id, event_type, metadata, created_at')
-    .eq('event_scope', 'company')
-    .eq('target_company_id', company.id)
-    .order('created_at', { ascending: false })
-    .limit(10);
+
+  interface PainelEventItem {
+    id: number;
+    event_scope: ChainEventScope;
+    event_type: string;
+    metadata: Json;
+    created_at: string;
+  }
+
+  let recentEvents: PainelEventItem[] = [];
+  let mintedBlocksCount = 0;
+  let activeCustodyCount = 0;
+  let pendingOutboundCount = 0;
+  let pendingInboundCount = 0;
+
+  if (company.status === 'approved') {
+    const [
+      companyEventsResult,
+      mintedCountResult,
+      custodyCountResult,
+      pendingOutboundResult,
+      pendingInboundResult,
+      certificateEventsResult,
+    ] = await Promise.all([
+      supabase
+        .from('chain_events')
+        .select('id, event_scope, event_type, metadata, created_at')
+        .eq('event_scope', 'company')
+        .eq('target_company_id', company.id)
+        .order('created_at', { ascending: false })
+        .limit(10),
+      supabase
+        .from('certificates')
+        .select('*', { count: 'exact', head: true })
+        .eq('issuer_company_id', company.id)
+        .eq('depth', 0),
+      supabase
+        .from('certificates')
+        .select('*', { count: 'exact', head: true })
+        .eq('current_custodian_company_id', company.id)
+        .in('status', ['active', 'partially_split']),
+      supabase
+        .from('transfers')
+        .select('*', { count: 'exact', head: true })
+        .eq('from_company_id', company.id)
+        .eq('status', 'pending'),
+      supabase
+        .from('transfers')
+        .select('*', { count: 'exact', head: true })
+        .eq('to_company_id', company.id)
+        .eq('status', 'pending'),
+      supabase
+        .from('chain_events')
+        .select('id, event_scope, event_type, metadata, created_at')
+        .eq('event_scope', 'certificate')
+        .order('created_at', { ascending: false })
+        .limit(10),
+    ]);
+
+    mintedBlocksCount = mintedCountResult.count ?? 0;
+    activeCustodyCount = custodyCountResult.count ?? 0;
+    pendingOutboundCount = pendingOutboundResult.count ?? 0;
+    pendingInboundCount = pendingInboundResult.count ?? 0;
+
+    recentEvents = [
+      ...(companyEventsResult.data ?? []),
+      ...(certificateEventsResult.data ?? []),
+    ]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )
+      .slice(0, 15);
+  } else {
+    const { data: companyEvents } = await supabase
+      .from('chain_events')
+      .select('id, event_scope, event_type, metadata, created_at')
+      .eq('event_scope', 'company')
+      .eq('target_company_id', company.id)
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    recentEvents = companyEvents ?? [];
+  }
 
   const capabilities = getRoleCapabilities(company.role);
 
@@ -423,29 +527,115 @@ export default async function PainelPage() {
       </Card>
 
       {company.status === 'approved' ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Escopo Operacional Credenciado</CardTitle>
-            <CardDescription>
-              Módulos liberados para o papel oficial{' '}
-              <strong>{COMPANY_ROLE_LABELS[company.role]}</strong> nas próximas etapas da
-              plataforma.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {capabilities.map((capability) => (
-              <div
-                key={capability.title}
-                className="rounded-xl border border-emerald-700/25 bg-emerald-50/60 p-4"
-              >
-                <p className="text-sm font-bold text-[#064e3b]">{capability.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--stone-muted)]">
-                  {capability.detail}
-                </p>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Resumo Operacional e Custódia</CardTitle>
+              <CardDescription>
+                Indicadores em tempo real protegidos por RLS no PostgreSQL para{' '}
+                <strong>{COMPANY_ROLE_LABELS[company.role]}</strong>.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                    Blocos Emitidos
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--foreground)]">
+                    {mintedBlocksCount}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-700/25 bg-emerald-50/70 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#064e3b]">
+                    Em Custódia
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--stone-emerald-strong)]">
+                    {activeCustodyCount}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                    Envios Pendentes
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--status-amber)]">
+                    {pendingOutboundCount}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                    Recebimentos Pendentes
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--status-amber)]">
+                    {pendingInboundCount}
+                  </p>
+                </div>
               </div>
-            ))}
-          </CardContent>
-        </Card>
+
+              {company.role === 'mineradora' ? (
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href="/painel/emitir"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-[var(--stone-emerald-strong)]"
+                  >
+                    <Hammer className="h-5 w-5" aria-hidden="true" />
+                    Emitir Bloco na Jazida
+                  </Link>
+                  <Link
+                    href="/painel/transferir"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-[var(--stone-emerald)] bg-[var(--stone-surface)] px-5 py-3 text-base font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-50"
+                  >
+                    <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
+                    Transferir para Beneficiamento
+                  </Link>
+                </div>
+              ) : null}
+
+              {company.role === 'beneficiamento' ? (
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href="/painel/transferir"
+                    className="inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-[var(--stone-emerald-strong)]"
+                  >
+                    <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
+                    <span>Recebimentos Pendentes e Custódia</span>
+                    {pendingInboundCount > 0 ? (
+                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-xs font-extrabold">
+                        {pendingInboundCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Escopo Operacional Credenciado</CardTitle>
+              <CardDescription>
+                Módulos habilitados e roteiro evolutivo para o papel oficial{' '}
+                <strong>{COMPANY_ROLE_LABELS[company.role]}</strong>.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              {capabilities.map((capability) => (
+                <div
+                  key={capability.title}
+                  className="rounded-xl border border-emerald-700/25 bg-emerald-50/60 p-4"
+                >
+                  <p className="text-sm font-bold text-[#064e3b]">{capability.title}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--stone-muted)]">
+                    {capability.detail}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <div
           role="note"
@@ -463,40 +653,59 @@ export default async function PainelPage() {
         <CardHeader>
           <div className="flex items-center gap-2">
             <History className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
-            <CardTitle>Histórico de Governança (chain_events)</CardTitle>
+            <CardTitle>Histórico Auditável (chain_events)</CardTitle>
           </div>
           <CardDescription>
-            Registro imutável dos eventos de credenciamento desta empresa.
+            Registro imutável dos eventos de governança e movimentação de certificados (horário
+            America/Sao_Paulo).
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {recentEvents && recentEvents.length > 0 ? (
+          {recentEvents.length > 0 ? (
             <ul className="space-y-3">
-              {recentEvents.map((event) => (
-                <li
-                  key={event.id}
-                  className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/45 p-3.5 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <p className="text-sm font-bold text-[var(--foreground)]">
-                      {CHAIN_EVENT_LABELS[event.event_type] ?? event.event_type}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[var(--stone-muted)]">
-                      {summarizeEventMetadata(event.metadata)}
-                    </p>
-                  </div>
-                  <time
-                    dateTime={event.created_at}
-                    className="shrink-0 font-mono text-xs font-semibold text-[var(--stone-muted)]"
+              {recentEvents.map((event) => {
+                const eventLabel =
+                  CERTIFICATE_EVENT_LABELS[event.event_type] ??
+                  CHAIN_EVENT_LABELS[event.event_type] ??
+                  event.event_type;
+
+                return (
+                  <li
+                    key={event.id}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/45 p-3.5 sm:flex-row sm:items-center"
                   >
-                    {formatSaoPauloDateTime(event.created_at)}
-                  </time>
-                </li>
-              ))}
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-[var(--foreground)]">
+                          {eventLabel}
+                        </p>
+                        <Badge
+                          variant={
+                            event.event_scope === 'certificate' ? 'approved' : 'neutral'
+                          }
+                        >
+                          {event.event_scope === 'certificate'
+                            ? 'Cadeia'
+                            : 'Governança'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-[var(--stone-muted)]">
+                        {summarizeEventMetadata(event.metadata)}
+                      </p>
+                    </div>
+                    <time
+                      dateTime={event.created_at}
+                      className="shrink-0 font-mono text-xs font-semibold text-[var(--stone-muted)]"
+                    >
+                      {formatSaoPauloDateTime(event.created_at)}
+                    </time>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-sm text-[var(--stone-muted)]">
-              Nenhum evento de governança registrado ainda para esta empresa.
+              Nenhum evento de governança ou cadeia registrado ainda para esta empresa.
             </p>
           )}
         </CardContent>
