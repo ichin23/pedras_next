@@ -1,0 +1,81 @@
+# Rastreamento Pedras de São Thomé
+
+## What This Is
+
+A mobile-responsive Portuguese (`pt-BR`) web application built with Next.js and Supabase for origin certification and end-to-end production-chain traceability of *Pedras de São Thomé*. It enables a central certifying authority to vet chain participants (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`), tracks stone blocks from quarry extraction through processing splits and downstream custody transfers, and lets final buyers verify authenticity and chain progress using a camera photo or manual entry of an ink-stamped certificate number on the stone's 1 cm edge.
+
+## Core Value
+
+A final consumer (`Consumidor final`) can verify that a physical stone genuinely originated from a vetted *Pedra de São Thomé* quarry (`Mineradora`) and trace its authentic, tamper-resistant progress through every link in the chain.
+
+## Requirements
+
+### Validated
+
+(None yet — ship to validate)
+
+### Active
+
+- [ ] Central Admin / Certifying Authority can vet, approve, suspend, and manage participating companies across all chain roles (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`)
+- [ ] Vetted `Mineradora` can generate a unique numeric-only parent certificate number (with Damm check digit) to ink-stamp on a raw stone block/lot and register initial block metadata (quantity/weight/area)
+- [ ] Mandatory `Mineradora → Beneficiamento` custody transfer using a two-party handshake (sender initiates transfer, receiver confirms physical receipt)
+- [ ] Vetted `Beneficiamento` can split a received parent block into linked child certificates with new numeric Damm-checked IDs while recording quantity/area/weight accounting against the parent block
+- [ ] Downstream vetted companies (`Importadora`, `Distribuidora`, `Loja`) can advance child certificates forward along flexible valid routes (`Beneficiamento` → any downstream stage, skipping inapplicable stages) using two-party handoffs
+- [ ] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
+- [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers
+- [ ] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail preventing unauthorized role actions, backward stage jumps, or unvetted certificate issuance
+
+### Out of Scope
+
+- Native iOS/Android mobile apps — web-first mobile-responsive Next.js app covers field camera capture and public lookup without app-store overhead
+- QR-code-only verification — stones have an edge as thin as ~1 cm with ink stamping, leaving insufficient space/contrast for standard QR codes
+- English / multi-language UI (i18n) — v1 targets `pt-BR`; international `Importadora`/buyer translations are deferred to v2
+- ERP / Nota Fiscal Eletrônica (NF-e) / ANM government system integrations — deferred until core chain traceability and anti-cloning workflow are validated
+- Payments, invoicing, or marketplace/e-commerce checkout — out of scope for traceability & certification
+
+## Context
+
+- **Domain Problem:** Dishonest manufacturers and resellers pass off look-alike stones as genuine *Pedra de São Thomé*. Origin certification anchored at vetted quarries plus visible downstream custody progress protects legitimate producers and end buyers.
+- **Chain Flow:** `Mineradora` → `Beneficiamento` (mandatory first hop; parent block splits into linked child certificates) → flexible forward-only progression through `Importadora`, `Distribuidora`, `Loja`, and `Consumidor final` (intermediate stages like `Importadora` or `Distribuidora` may be skipped when not part of a sale).
+- **Physical Marking Constraint:** Certificate numbers are ink-stamped onto the side edge of the stone (~1 cm height) on rough quartzite. Standard QR codes do not fit reliably; camera-photo OCR with manual confirmation/fallback is required.
+- **Prior Exploration Artifacts:** See `.planning/notes/pedras-sao-thome-traceability.md` and `.planning/research/questions.md`. Note that real-world OCR read rates on 1 cm ink-stamped rough quartzite edges remain **unresolved/unverifiable** until validated against actual stone photos.
+
+## Constraints
+
+- **Tech stack:** Next.js + Supabase (PostgreSQL, Auth, RLS, Storage/Edge Functions) — mandated project architecture
+- **Physical marking:** ~1 cm stone edge with ink stamp — prohibits QR-code-only flows; requires OCR-friendly numeric IDs and manual fallback
+- **Code format:** Numeric-only certificate ID with Damm check digit — MDN/spec review refuted Crockford Base32 as fully OCR-safe (`5/S`, `8/B`, `2/Z`, `0/D` collisions) and refuted native Web `BarcodeDetector` cross-browser viability (no Safari/Firefox support)
+- **Trust & Security:** Only Central Admin-approved companies may operate in the chain; every transfer uses two-party confirmation and append-only audit events enforced at the database layer (Supabase RLS + SQL constraints/triggers/RPCs)
+- **Language:** Portuguese (`pt-BR`) UI in v1
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| Central Admin vets every participating company | Prevents dishonest actors from self-registering as a fake `Mineradora` or `Beneficiamento` and minting counterfeit certificates | — Pending |
+| Parent-to-child splitting at `Beneficiamento` with quantity/area/weight tracking | Tracks cut slabs/lots back to the originating quarry block while guarding against cloning one genuine block into unlimited fake children | — Pending |
+| Mandatory `Mineradora → Beneficiamento`, flexible skip-allowed routing afterward | Matches real *Pedra de São Thomé* commerce where domestic sales skip `Importadora` or go direct to `Loja` / `Consumidor final` | — Pending |
+| Two-party custody handoffs (sender initiates, receiver confirms) | Prevents unilateral false custody claims across company boundaries | — Pending |
+| Numeric-only certificate ID + Damm check digit, ink-stamped on 1 cm stone edge | Fits narrow 1 cm edge, avoids alphanumeric OCR confusion (`5/S`, `8/B`, `2/Z`, `0/D`), and catches single-digit/transposition errors immediately | — Pending |
+| Public lookup (no login) + `Consumidor final` claim/lock on delivery | Removes friction for buyer verification while flagging cloned ink-stamped numbers reused after delivery | — Pending |
+| `pt-BR` UI only in v1 | Focuses v1 delivery on core local chain adoption; defer i18n to v2 | — Pending |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-11-25 after initialization*
