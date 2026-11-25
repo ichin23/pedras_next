@@ -25,3 +25,34 @@ body {
   outline: 2px solid var(--stone-emerald);
   outline-offset: 2px;
 }
+
+@media print {
+  header,
+  nav,
+  [data-sonner-toaster],
+  .print-hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .stamp-slip-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+  }
+
+  .stamp-slip-sheet {
+    border: 2px solid #000000 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
