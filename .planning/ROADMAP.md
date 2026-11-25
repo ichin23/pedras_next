@@ -13,7 +13,7 @@
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike** - Benchmark smartphone OCR accuracy on >=30 real 1 cm quartzite edge photos and lock the physical ink-stamp spec (completed 2026-11-25)
-- [ ] **Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting** - Deliver DB-enforced company vetting, immutable `chain_events` ledger, and SSR session security
+- [x] **Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting** - Deliver DB-enforced company vetting, immutable `chain_events` ledger, and SSR session security (completed 2026-11-25)
 - [ ] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs
 - [ ] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers
 - [ ] **Phase 5: Public Provenance Verification, Camera OCR & Retroactive Warnings** - Launch zero-login `/verificar` lookup, spike-selected `/api/ocr` capture, receiving-dock OCR matching, and admin suspension warnings
@@ -49,8 +49,13 @@ Plans:
   3. Central Admin can review pending requests in `/admin/empresas` and approve (assigning an immutable role: `Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, or `Loja`) or reject each company.
   4. Central Admin can suspend or reactivate an existing company, immediately blocking new mints, splits, and outbound transfers via live PostgreSQL `companies.status = 'approved'` RLS/RPC checks.
   5. Every vetting and suspension mutation appends an immutable record to `chain_events` through `SECURITY DEFINER` PostgreSQL RPCs (`SELECT`-only table RLS, `UPDATE`/`DELETE` blocked via `REVOKE` + trigger).
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 02-01-PLAN.md — Supabase packages, Damm/RBAC/chain_events migrations (`0001`–`0004`), `seed.sql`, `pgTAP` & SQL parity tests
+- [x] 02-02-PLAN.md — Strict DB types, Supabase SSR/admin clients, Next.js 16 `src/proxy.ts`, Auth DAL (`getUser()`), and CNPJ/governance schemas
+- [x] 02-03-PLAN.md — Institutional `pt-BR` UI primitives, `/entrar`, `/cadastro-empresa`, `/painel` gate, and `/admin/empresas` vetting console
 
 ### Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff
 **Goal:** As a vetted Mineradora and Beneficiamento, I want to mint Damm-checked raw block IDs and execute confirmed first-hop transfers, so that stone custody enters the chain accurately.
@@ -112,7 +117,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike | 3/3 | Complete | 2026-11-25 |
-| 2. Company Onboarding, Auth Hardening & Central Admin Vetting | 0/TBD | Not started | - |
+| 2. Company Onboarding, Auth Hardening & Central Admin Vetting | 3/3 | Complete | 2026-11-25 |
 | 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 0/TBD | Not started | - |
 | 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 0/TBD | Not started | - |
 | 5. Public Provenance Verification, Camera OCR & Retroactive Warnings | 0/TBD | Not started | - |

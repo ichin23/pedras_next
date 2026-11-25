@@ -14,12 +14,12 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Authentication & Governance
 
-- [ ] **GOV-01**: Company representative can submit a registration request (company name, CNPJ, municipality, desired chain role, credentials) without gaining active chain permissions until Central Admin approval
-- [ ] **GOV-02**: Authenticated user session persists across browser refreshes via `@supabase/ssr` with Next.js `src/proxy.ts` cookie sync and `getUser()` verification on mutating Server Actions
-- [ ] **GOV-03**: Central Admin can review pending company requests and approve or reject each company with an immutable assigned chain role (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`)
-- [ ] **GOV-04**: Central Admin can suspend or reactivate an existing company, immediately blocking new mints, splits, and outbound transfers via live PostgreSQL `companies.status = 'approved'` RLS/RPC checks
+- [x] **GOV-01**: Company representative can submit a registration request (company name, CNPJ, municipality, desired chain role, credentials) without gaining active chain permissions until Central Admin approval
+- [x] **GOV-02**: Authenticated user session persists across browser refreshes via `@supabase/ssr` with Next.js `src/proxy.ts` cookie sync and `getUser()` verification on mutating Server Actions
+- [x] **GOV-03**: Central Admin can review pending company requests and approve or reject each company with an immutable assigned chain role (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`)
+- [x] **GOV-04**: Central Admin can suspend or reactivate an existing company, immediately blocking new mints, splits, and outbound transfers via live PostgreSQL `companies.status = 'approved'` RLS/RPC checks
 - [ ] **GOV-05**: Central Admin can toggle a public retroactive suspension warning on active un-delivered lots associated with a suspended company without deleting or altering historical events
-- [ ] **GOV-06**: Every chain mutation (vetting, mint, transfer, split, claim, suspension) appends an immutable record to `chain_events` (`UPDATE`/`DELETE` blocked via `REVOKE` + trigger) executed exclusively through `SECURITY DEFINER` PostgreSQL RPCs with `SELECT`-only table RLS
+- [x] **GOV-06**: Every chain mutation (vetting, mint, transfer, split, claim, suspension) appends an immutable record to `chain_events` (`UPDATE`/`DELETE` blocked via `REVOKE` + trigger) executed exclusively through `SECURITY DEFINER` PostgreSQL RPCs with `SELECT`-only table RLS
 
 ### Origin Minting
 
@@ -100,12 +100,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | SPIKE-01 | Phase 1 | Complete (provisional — field checklist in 01-BENCHMARK-REPORT.md) |
 | SPIKE-02 | Phase 1 | Complete (provisional — field checklist in 01-BENCHMARK-REPORT.md) |
-| GOV-01 | Phase 2 | Pending |
-| GOV-02 | Phase 2 | Pending |
-| GOV-03 | Phase 2 | Pending |
-| GOV-04 | Phase 2 | Pending |
+| GOV-01 | Phase 2 | Complete |
+| GOV-02 | Phase 2 | Complete |
+| GOV-03 | Phase 2 | Complete |
+| GOV-04 | Phase 2 | Complete |
 | GOV-05 | Phase 5 | Pending |
-| GOV-06 | Phase 2 | Pending |
+| GOV-06 | Phase 2 | Complete |
 | MINT-01 | Phase 3 | Pending |
 | MINT-02 | Phase 3 | Pending |
 | MINT-03 | Phase 3 | Pending |
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after Phase 1 completion*
+*Last updated: 2026-11-25 after Phase 2 completion*

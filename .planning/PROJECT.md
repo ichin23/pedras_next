@@ -12,18 +12,17 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ **Phase 2 — Company Vetting & Immutable Governance Ledger:** Central Admin can approve (with immutable role), reject (mandatory reason), suspend (mandatory reason), and reactivate companies across all 5 chain roles via `SECURITY DEFINER` PostgreSQL RPCs, `SELECT`-only RLS, live `companies.status = 'approved'` enforcement, `@supabase/ssr` + `src/proxy.ts` session hardening (`getUser()` in mutating actions), and append-only `chain_events` — Phase 2
 
 ### Active
 
-- [ ] Central Admin / Certifying Authority can vet, approve, suspend, and manage participating companies across all chain roles (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`)
 - [ ] Vetted `Mineradora` can generate a unique numeric-only parent certificate number (with Damm check digit) to ink-stamp on a raw stone block/lot and register initial block metadata (quantity/weight/area)
 - [ ] Mandatory `Mineradora → Beneficiamento` custody transfer using a two-party handshake (sender initiates transfer, receiver confirms physical receipt)
 - [ ] Vetted `Beneficiamento` can split a received parent block into linked child certificates with new numeric Damm-checked IDs while recording quantity/area/weight accounting against the parent block
 - [ ] Downstream vetted companies (`Importadora`, `Distribuidora`, `Loja`) can advance child certificates forward along flexible valid routes (`Beneficiamento` → any downstream stage, skipping inapplicable stages) using two-party handoffs
 - [ ] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
 - [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers
-- [ ] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail preventing unauthorized role actions, backward stage jumps, or unvetted certificate issuance
+- [ ] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail covering certificates, splits, transfers, and public lookup/claim BFF endpoints
 
 ### Out of Scope
 
@@ -52,7 +51,7 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Central Admin vets every participating company | Prevents dishonest actors from self-registering as a fake `Mineradora` or `Beneficiamento` and minting counterfeit certificates | — Pending |
+| Central Admin vets every participating company | Prevents dishonest actors from self-registering as a fake `Mineradora` or `Beneficiamento` and minting counterfeit certificates | ✓ Good |
 | Parent-to-child splitting at `Beneficiamento` with quantity/area/weight tracking | Tracks cut slabs/lots back to the originating quarry block while guarding against cloning one genuine block into unlimited fake children | — Pending |
 | Mandatory `Mineradora → Beneficiamento`, flexible skip-allowed routing afterward | Matches real *Pedra de São Thomé* commerce where domestic sales skip `Importadora` or go direct to `Loja` / `Consumidor final` | — Pending |
 | Two-party custody handoffs (sender initiates, receiver confirms) | Prevents unilateral false custody claims across company boundaries | — Pending |
@@ -80,4 +79,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 after Phase 1*
+*Last updated: 2026-11-25 after Phase 2*
