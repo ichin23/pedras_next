@@ -23,6 +23,17 @@ export type ChainStage =
   | 'loja'
   | 'consumidor_final';
 
+export type CertificateStatus =
+  | 'active'
+  | 'in_transit'
+  | 'partially_split'
+  | 'split_exhausted'
+  | 'ready_for_claim'
+  | 'claimed'
+  | 'revoked';
+
+export type TransferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
+
 export type CompanyMemberRole = 'owner' | 'operator';
 
 export type ChainEventScope = 'company' | 'certificate';
@@ -158,6 +169,237 @@ export type Database = {
         };
         Relationships: [];
       };
+      certificates: {
+        Row: {
+          id: string;
+          certificate_code: string;
+          parent_id: string | null;
+          root_id: string;
+          depth: number;
+          origin_company_id: string;
+          issuer_company_id: string;
+          current_custodian_company_id: string;
+          current_stage: ChainStage;
+          status: CertificateStatus;
+          initial_weight_kg: number;
+          allocated_weight_kg: number;
+          waste_weight_kg: number;
+          area_m2: number | null;
+          thickness_mm: number | null;
+          dimensions_cm: string | null;
+          piece_count: number | null;
+          stone_variety: string;
+          quarry_lot_ref: string | null;
+          notes: string | null;
+          evidence_photo_path: string | null;
+          claim_token_hash: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          certificate_code: string;
+          parent_id?: string | null;
+          root_id: string;
+          depth?: number;
+          origin_company_id: string;
+          issuer_company_id: string;
+          current_custodian_company_id: string;
+          current_stage: ChainStage;
+          status?: CertificateStatus;
+          initial_weight_kg: number;
+          allocated_weight_kg?: number;
+          waste_weight_kg?: number;
+          area_m2?: number | null;
+          thickness_mm?: number | null;
+          dimensions_cm?: string | null;
+          piece_count?: number | null;
+          stone_variety: string;
+          quarry_lot_ref?: string | null;
+          notes?: string | null;
+          evidence_photo_path?: string | null;
+          claim_token_hash?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          certificate_code?: string;
+          parent_id?: string | null;
+          root_id?: string;
+          depth?: number;
+          origin_company_id?: string;
+          issuer_company_id?: string;
+          current_custodian_company_id?: string;
+          current_stage?: ChainStage;
+          status?: CertificateStatus;
+          initial_weight_kg?: number;
+          allocated_weight_kg?: number;
+          waste_weight_kg?: number;
+          area_m2?: number | null;
+          thickness_mm?: number | null;
+          dimensions_cm?: string | null;
+          piece_count?: number | null;
+          stone_variety?: string;
+          quarry_lot_ref?: string | null;
+          notes?: string | null;
+          evidence_photo_path?: string | null;
+          claim_token_hash?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'certificates_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificates_root_id_fkey';
+            columns: ['root_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificates_origin_company_id_fkey';
+            columns: ['origin_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificates_issuer_company_id_fkey';
+            columns: ['issuer_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificates_current_custodian_company_id_fkey';
+            columns: ['current_custodian_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      transfers: {
+        Row: {
+          id: string;
+          certificate_id: string;
+          from_company_id: string;
+          to_company_id: string;
+          from_stage: ChainStage;
+          to_stage: ChainStage;
+          status: TransferStatus;
+          initiated_by: string;
+          confirmed_by: string | null;
+          cancelled_by: string | null;
+          rejected_by: string | null;
+          dispatch_note: string | null;
+          rejection_reason: string | null;
+          initiated_at: string;
+          resolved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          certificate_id: string;
+          from_company_id: string;
+          to_company_id: string;
+          from_stage: ChainStage;
+          to_stage: ChainStage;
+          status?: TransferStatus;
+          initiated_by: string;
+          confirmed_by?: string | null;
+          cancelled_by?: string | null;
+          rejected_by?: string | null;
+          dispatch_note?: string | null;
+          rejection_reason?: string | null;
+          initiated_at?: string;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          certificate_id?: string;
+          from_company_id?: string;
+          to_company_id?: string;
+          from_stage?: ChainStage;
+          to_stage?: ChainStage;
+          status?: TransferStatus;
+          initiated_by?: string;
+          confirmed_by?: string | null;
+          cancelled_by?: string | null;
+          rejected_by?: string | null;
+          dispatch_note?: string | null;
+          rejection_reason?: string | null;
+          initiated_at?: string;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'transfers_certificate_id_fkey';
+            columns: ['certificate_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transfers_from_company_id_fkey';
+            columns: ['from_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'transfers_to_company_id_fkey';
+            columns: ['to_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      idempotency_keys: {
+        Row: {
+          idempotency_key: string;
+          company_id: string;
+          operation: string;
+          response_payload: Json;
+          created_at: string;
+        };
+        Insert: {
+          idempotency_key: string;
+          company_id: string;
+          operation: string;
+          response_payload: Json;
+          created_at?: string;
+        };
+        Update: {
+          idempotency_key?: string;
+          company_id?: string;
+          operation?: string;
+          response_payload?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'idempotency_keys_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       chain_events: {
         Row: {
           id: number;
@@ -217,6 +459,27 @@ export type Database = {
             referencedRelation: 'companies';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'fk_chain_events_certificate_id';
+            columns: ['certificate_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fk_chain_events_root_id';
+            columns: ['root_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fk_chain_events_related_transfer_id';
+            columns: ['related_transfer_id'];
+            isOneToOne: false;
+            referencedRelation: 'transfers';
+            referencedColumns: ['id'];
+          },
         ];
       };
     };
@@ -229,6 +492,83 @@ export type Database = {
           p_code: string;
         };
         Returns: boolean;
+      };
+      compute_damm_check_digit: {
+        Args: {
+          p_payload: string;
+        };
+        Returns: string;
+      };
+      generate_certificate_code: {
+        Args: {
+          p_length?: number;
+        };
+        Returns: string;
+      };
+      is_valid_b2b_transition: {
+        Args: {
+          p_from: ChainStage;
+          p_to: ChainStage;
+        };
+        Returns: boolean;
+      };
+      list_approved_counterparties: {
+        Args: {
+          p_roles?: CompanyRole[] | null;
+        };
+        Returns: {
+          id: string;
+          trade_name: string;
+          legal_name: string;
+          cnpj: string;
+          role: CompanyRole;
+          municipality: string;
+          state_uf: string;
+        }[];
+      };
+      mint_origin_certificate: {
+        Args: {
+          p_stone_variety: string;
+          p_quarry_lot_ref: string;
+          p_initial_weight_kg: number;
+          p_area_m2?: number | null;
+          p_dimensions_cm?: string | null;
+          p_notes?: string | null;
+          p_idempotency_key?: string | null;
+          p_code_length?: number;
+        };
+        Returns: Json;
+      };
+      initiate_transfer: {
+        Args: {
+          p_certificate_id: string;
+          p_to_company_id: string;
+          p_idempotency_key: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      cancel_transfer: {
+        Args: {
+          p_transfer_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      confirm_transfer: {
+        Args: {
+          p_transfer_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      reject_transfer: {
+        Args: {
+          p_transfer_id: string;
+          p_reason: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
       };
       is_platform_admin: {
         Args: Record<PropertyKey, never>;
@@ -276,6 +616,8 @@ export type Database = {
       company_role: CompanyRole;
       company_status: CompanyStatus;
       chain_stage: ChainStage;
+      certificate_status: CertificateStatus;
+      transfer_status: TransferStatus;
     };
     CompositeTypes: {
       [_ in never]: never;
