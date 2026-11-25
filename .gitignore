@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js build outputs
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local environment files
+.env*
+!.env.example
+
+# Testing & tooling
+coverage/
+.gsd/
+
+# Phase 1 OCR spike generated artifacts & offline tessdata
+public/tessdata/*.traineddata.gz
+spikes/ocr/dataset/images/*.png
+spikes/ocr/results/*.json
