@@ -137,8 +137,14 @@ describe('OCR types and buildProviderResult', () => {
     expect(ranked.exactMatch).toBe(true);
     expect(ranked.editDistance).toBe(0);
     expect(ranked.candidates[0]?.digits).toBe(VALID_CODE);
-    expect(ranked.candidates[1]?.digits).toBe(INVALID_CODE);
-    expect(ranked.candidates[1]?.validDamm).toBe(false);
+
+    const invalidEntry = ranked.candidates.find((c) => c.digits === INVALID_CODE);
+    expect(invalidEntry).toBeDefined();
+    expect(invalidEntry?.validDamm).toBe(false);
+
+    const firstInvalidIndex = ranked.candidates.findIndex((c) => !c.validDamm);
+    expect(firstInvalidIndex).toBeGreaterThan(0);
+    expect(ranked.candidates.slice(0, firstInvalidIndex).every((c) => c.validDamm)).toBe(true);
 
     const invalidOnly = buildProviderResult({
       providerId: 'tesseract',
@@ -199,6 +205,20 @@ describe('OCR registry env gating', () => {
     expect(gemini?.skippedReason).toMatch(/GEMINI_API_KEY/);
     expect(tesseract?.enabled).toBe(true);
     expect(tesseract?.exactMatch).toBe(true);
+
+    const cloudOnly = await runOcrBenchmarkForImage(
+      {
+        buffer: samplePng,
+        mimeType: 'image/png',
+        expectedCode: VALID_CODE,
+      },
+      {
+        includeDisabled: true,
+        providerIds: ['google-vision', 'gemini'],
+        env: {},
+      },
+    );
+    expect(cloudOnly.map((r) => r.providerId)).toEqual(['google-vision', 'gemini']);
   });
 });
 
@@ -241,6 +261,28 @@ describe('Google Cloud Vision TEXT_DETECTION adapter', () => {
     expect(result.validDamm).toBe(true);
     expect(result.normalizedDigits).toBe(VALID_CODE);
     expect(result.exactMatch).toBe(true);
+
+    const mockFallbackFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        responses: [
+          {
+            textAnnotations: [{ description: VALID_CODE }],
+          },
+        ],
+      }),
+    });
+    const fallbackProvider = createGoogleVisionProvider({
+      apiKey: 'test-vision-key',
+      fetchFn: mockFallbackFetch as unknown as typeof fetch,
+    });
+    const fallbackResult = await fallbackProvider.recognize({
+      buffer: Uint8Array.from([1, 2, 3, 4]),
+      mimeType: 'image/jpeg',
+      expectedCode: VALID_CODE,
+    });
+    expect(fallbackResult.normalizedDigits).toBe(VALID_CODE);
   });
 
   it('handles non-200 Vision API responses gracefully without throwing', async () => {
