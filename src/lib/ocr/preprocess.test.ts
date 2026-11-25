@@ -176,10 +176,10 @@ describe('preprocessBlobForTesseract', () => {
       }
     }
 
-    const bitmap: ImageBitmapLike & { close: ReturnType<typeof vi.fn> } = {
+    const bitmap: ImageBitmapLike & { close: ReturnType<typeof vi.fn<() => void>> } = {
       width,
       height,
-      close: vi.fn(),
+      close: vi.fn<() => void>(),
     };
     let writtenRgba: Uint8ClampedArray | null = null;
 
@@ -225,10 +225,10 @@ describe('preprocessBlobForTesseract', () => {
   });
 
   it('closes bitmap and resets canvas to 1x1 even if encoding fails', async () => {
-    const bitmap: ImageBitmapLike & { close: ReturnType<typeof vi.fn> } = {
+    const bitmap: ImageBitmapLike & { close: ReturnType<typeof vi.fn<() => void>> } = {
       width: 16,
       height: 8,
-      close: vi.fn(),
+      close: vi.fn<() => void>(),
     };
 
     const canvas: PreprocessCanvasLike = {

@@ -13,11 +13,11 @@ import {
   type ImageBitmapLike,
 } from './crop';
 
-function createMockBitmap(width: number, height: number): ImageBitmapLike & { close: ReturnType<typeof vi.fn> } {
+function createMockBitmap(width: number, height: number): ImageBitmapLike & { close: ReturnType<typeof vi.fn<() => void>> } {
   return {
     width,
     height,
-    close: vi.fn(),
+    close: vi.fn<() => void>(),
   };
 }
 
