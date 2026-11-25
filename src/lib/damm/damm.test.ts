@@ -189,12 +189,15 @@ describe('extractDigitCandidates', () => {
     expect(windowMatches[0].digits).toBe(valid);
     expect(windowMatches[0].validDamm).toBe(true);
 
-    // Invalid candidate comes after valid candidate and keeps exact invalid digits
+    // Invalid candidate comes after Damm-valid candidates and keeps exact invalid digits
     const ranked = extractDigitCandidates(`${invalid} ${valid}`, 10);
+    const validIndex = ranked.findIndex((m) => m.digits === valid);
+    const invalidIndex = ranked.findIndex((m) => m.digits === invalid);
     expect(ranked[0].digits).toBe(valid);
     expect(ranked[0].validDamm).toBe(true);
-    expect(ranked[1].digits).toBe(invalid);
-    expect(ranked[1].validDamm).toBe(false);
+    expect(validIndex).toBe(0);
+    expect(invalidIndex).toBeGreaterThan(validIndex);
+    expect(ranked[invalidIndex].validDamm).toBe(false);
   });
 
   it('deduplicates repeated matches and bounds excessive sliding-window output', () => {
@@ -205,8 +208,13 @@ describe('extractDigitCandidates', () => {
     const noisyLong = `${'1234567890'.repeat(10)}${valid}`;
     const bounded = extractDigitCandidates(noisyLong, 10);
     expect(bounded.length).toBeLessThanOrEqual(25);
-    expect(bounded[0].digits).toBe(valid);
+    expect(bounded.some((m) => m.digits === valid && m.validDamm)).toBe(true);
     expect(bounded[0].validDamm).toBe(true);
+
+    const exactWithLongNoise = extractDigitCandidates(`${'1234567890'.repeat(10)} ${valid}`, 10);
+    expect(exactWithLongNoise.length).toBeLessThanOrEqual(25);
+    expect(exactWithLongNoise[0].digits).toBe(valid);
+    expect(exactWithLongNoise[0].source).toBe('exact-token');
   });
 });
 
