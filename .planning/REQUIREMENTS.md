@@ -98,12 +98,39 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| SPIKE-01 | Phase 1 | Pending |
+| SPIKE-02 | Phase 1 | Pending |
+| GOV-01 | Phase 2 | Pending |
+| GOV-02 | Phase 2 | Pending |
+| GOV-03 | Phase 2 | Pending |
+| GOV-04 | Phase 2 | Pending |
+| GOV-05 | Phase 5 | Pending |
+| GOV-06 | Phase 2 | Pending |
+| MINT-01 | Phase 3 | Pending |
+| MINT-02 | Phase 3 | Pending |
+| MINT-03 | Phase 3 | Pending |
+| CHAIN-01 | Phase 3 | Pending |
+| CHAIN-02 | Phase 3 | Pending |
+| CHAIN-03 | Phase 3 | Pending |
+| CHAIN-04 | Phase 4 | Pending |
+| CHAIN-05 | Phase 5 | Pending |
+| SPLIT-01 | Phase 4 | Pending |
+| SPLIT-02 | Phase 4 | Pending |
+| SPLIT-03 | Phase 4 | Pending |
+| VERIF-01 | Phase 5 | Pending |
+| VERIF-02 | Phase 5 | Pending |
+| VERIF-03 | Phase 5 | Pending |
+| VERIF-04 | Phase 5 | Pending |
+| CLAIM-01 | Phase 6 | Pending |
+| CLAIM-02 | Phase 6 | Pending |
+| CLAIM-03 | Phase 6 | Pending |
+| CLAIM-04 | Phase 6 | Pending |
 
 **Coverage:**
 - v1 requirements: 27 total
-- Mapped to phases: 0
-- Unmapped: 27
+- Mapped to phases: 27
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after initial definition*
+*Last updated: 2026-11-25 after roadmap creation*
