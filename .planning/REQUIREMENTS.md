@@ -23,15 +23,15 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Origin Minting
 
-- [ ] **MINT-01**: Approved `Mineradora` can register a raw stone block/lot (quarry location, stone variety, initial `weight_kg`, dimensions/area) and receive a unique non-sequential numeric certificate ID with a trailing Damm check digit validated in both browser (`cdigit`) and PostgreSQL (`is_valid_damm`)
-- [ ] **MINT-02**: Approved `Mineradora` can view its minted blocks, copy/print formatted numeric IDs for 1 cm ink-stamping, and inspect current custody and split status
-- [ ] **MINT-03**: Quarry and sawmill mutating RPCs accept a client-generated `idempotency_key` so rural 3G retries and double-taps cannot create duplicate blocks, splits, or transfers
+- [x] **MINT-01**: Approved `Mineradora` can register a raw stone block/lot (quarry location, stone variety, initial `weight_kg`, dimensions/area) and receive a unique non-sequential numeric certificate ID with a trailing Damm check digit validated in both browser (`cdigit`) and PostgreSQL (`is_valid_damm`)
+- [x] **MINT-02**: Approved `Mineradora` can view its minted blocks, copy/print formatted numeric IDs for 1 cm ink-stamping, and inspect current custody and split status
+- [x] **MINT-03**: Quarry and sawmill mutating RPCs accept a client-generated `idempotency_key` so rural 3G retries and double-taps cannot create duplicate blocks, splits, or transfers
 
 ### Custody Handoffs & Routing
 
-- [ ] **CHAIN-01**: Approved `Mineradora` can initiate a custody transfer of a minted raw block **only** to an approved `Beneficiamento` company (mandatory `Mineradora → Beneficiamento` first hop enforced in PostgreSQL)
-- [ ] **CHAIN-02**: Current custodian can initiate a two-party transfer (`pending_transfer`) to a vetted downstream company and cancel it while pending, with at most one active pending transfer per certificate
-- [ ] **CHAIN-03**: Designated receiving company can inspect incoming pending transfers and either confirm physical receipt (taking custody) or reject with a mandatory reason (returning custody to sender)
+- [x] **CHAIN-01**: Approved `Mineradora` can initiate a custody transfer of a minted raw block **only** to an approved `Beneficiamento` company (mandatory `Mineradora → Beneficiamento` first hop enforced in PostgreSQL)
+- [x] **CHAIN-02**: Current custodian can initiate a two-party transfer (`pending_transfer`) to a vetted downstream company and cancel it while pending, with at most one active pending transfer per certificate
+- [x] **CHAIN-03**: Designated receiving company can inspect incoming pending transfers and either confirm physical receipt (taking custody) or reject with a mandatory reason (returning custody to sender)
 - [ ] **CHAIN-04**: Approved `Beneficiamento`, `Importadora`, and `Distribuidora` companies can transfer processed child certificates forward to any vetted downstream role (`Importadora`, `Distribuidora`, `Loja`), skipping inapplicable stages while blocking backward stage jumps in PostgreSQL
 - [ ] **CHAIN-05**: Receiving company operator can photograph the 1 cm ink-stamped certificate number inside `Confirmar Recebimento` (reusing the camera OCR + manual confirmation component) to verify physical stone identity against the incoming pending transfer
 
@@ -106,12 +106,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GOV-04 | Phase 2 | Complete |
 | GOV-05 | Phase 5 | Pending |
 | GOV-06 | Phase 2 | Complete |
-| MINT-01 | Phase 3 | Pending |
-| MINT-02 | Phase 3 | Pending |
-| MINT-03 | Phase 3 | Pending |
-| CHAIN-01 | Phase 3 | Pending |
-| CHAIN-02 | Phase 3 | Pending |
-| CHAIN-03 | Phase 3 | Pending |
+| MINT-01 | Phase 3 | Complete |
+| MINT-02 | Phase 3 | Complete |
+| MINT-03 | Phase 3 | Complete |
+| CHAIN-01 | Phase 3 | Complete |
+| CHAIN-02 | Phase 3 | Complete |
+| CHAIN-03 | Phase 3 | Complete |
 | CHAIN-04 | Phase 4 | Pending |
 | CHAIN-05 | Phase 5 | Pending |
 | SPLIT-01 | Phase 4 | Pending |
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after Phase 2 completion*
+*Last updated: 2026-11-25 after Phase 3 completion*

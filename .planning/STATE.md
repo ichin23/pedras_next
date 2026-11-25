@@ -3,10 +3,10 @@ gsd_state_version: '1.0'
 status: executing
 progress:
   total_phases: 6
-  completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
-  percent: 33
+  completed_phases: 3
+  total_plans: 9
+  completed_plans: 9
+  percent: 50
 ---
 
 # Project State
@@ -16,23 +16,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-25)
 
 **Core value:** A final consumer (`Consumidor final`) can verify that a physical stone genuinely originated from a vetted *Pedra de São Thomé* quarry (`Mineradora`) and trace its authentic, tamper-resistant progress through every link in the chain.
-**Current focus:** Phase 3 — Quarry Origin Minting & Mandatory First-Hop Custody Handoff
+**Current focus:** Phase 4 — Parent-Child Lot Splitting, Mass Balance & Downstream Routing
 
 ## Current Position
 
-Phase: 3 of 6 (Quarry Origin Minting & Mandatory First-Hop Custody Handoff)
+Phase: 4 of 6 (Parent-Child Lot Splitting, Mass Balance & Downstream Routing)
 Plan: 0 of TBD in current phase
 Status: Ready to discuss
-Last activity: 2026-11-25 — Completed Phase 2 (Company Onboarding, Auth Hardening & Central Admin Vetting) across 3 plans
+Last activity: 2026-11-25 — Completed Phase 3 (Quarry Origin Minting & Mandatory First-Hop Custody Handoff) across 3 plans
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 9 min
-- Total execution time: 0.9 hours
+- Total plans completed: 9
+- Average duration: 8 min
+- Total execution time: 1.2 hours
 
 **By Phase:**
 
@@ -40,9 +40,10 @@ Progress: [███░░░░░░░] 33%
 |-------|-------|-------|----------|
 | 1. OCR & Stamp Spike | 3 | 31 min | 10 min |
 | 2. Auth & Admin Vetting | 3 | 24 min | 8 min |
+| 3. Quarry Mint & First Hop | 3 | 20 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (9m), 01-03 (8m), 02-01 (9m), 02-02 (8m), 02-03 (7m)
+- Last 5 plans: 02-02 (8m), 02-03 (7m), 03-01 (7m), 03-02 (6m), 03-03 (7m)
 - Trend: Improving
 
 *Updated after each plan completion*
@@ -53,18 +54,18 @@ Progress: [███░░░░░░░] 33%
 
 Recent decisions affecting current work:
 
-- [Phase 1]: Provisional 10-digit Damm-checked ID (`XXX-XXX-XXXX`, parameterized via `CERT_CODE_LENGTH`) + OCR-B/DIN 1451 font + solvent black ink (`01-STAMP-SPEC.md`).
-- [Phase 2]: Migrations `0001`–`0004` + unified `chain_events` + `platform_admins` seed + `SELECT`-only RLS + live `companies.status = 'approved'` RPC guards (`pgTAP` ready).
-- [Phase 2]: Single-form `/cadastro-empresa` -> "Aguardando aprovação"; mandatory reasons on rejection & suspension; warm stone/emerald institutional UI (`src/proxy.ts` + `getUser()` DAL).
+- [Phase 1–2]: Next.js 16 + Tailwind v4 + Supabase `SELECT`-only RLS + `SECURITY DEFINER` RPCs + unified `chain_events` + institutional `pt-BR` UI.
+- [Phase 3]: SQL `certificates.certificate_code` permits `10` or `12` numeric digits + `is_valid_damm`, defaulting Feistel+Damm generator to `10` (`XXX-XXX-XXXX`); nullable `evidence_photo_path` reserved on `certificates`.
+- [Phase 3]: Atomic `idempotency_keys` replay + `pg_advisory_xact_lock`, mandatory `Mineradora → Beneficiamento` first hop, partial unique pending transfer index, lean `/painel/emitir` + `@media print` 1 cm stamp slip, and `/painel/transferir`.
 
 ### Pending Todos
 
-- [2026-11-25] [setup] Initialize Pedras de São Thomé Next.js + Supabase project and core traceability schema — [init-nextjs-supabase-traceability.md](.planning/todos/pending/init-nextjs-supabase-traceability.md) — Auth/governance tables shipped in Phase 2; `certificates` & `transfers` next in Phase 3
+- [2026-11-25] [setup] Initialize Pedras de São Thomé Next.js + Supabase project and core traceability schema — [init-nextjs-supabase-traceability.md](.planning/todos/pending/init-nextjs-supabase-traceability.md) — Auth, `certificates`, `transfers`, and `chain_events` shipped; Phase 4 splitting & routing next
 
 ### Blockers/Concerns
 
-- [Phase 1 Field Checklist]: Real-world `>= 30`-photo quarry benchmark (`01-BENCHMARK-REPORT.md` Section 2) pending physical stone samples/API keys; check 10 vs 12 digits before Phase 3 SQL lock (`CERT_CODE_LENGTH`) or keep parameterized if field test awaits.
-- [Supabase CLI]: Local `npx supabase start && npx supabase test db` unexecuted in container (`supabase` CLI absent from PATH); `pgTAP` suite (`01_governance_rls.test.sql`) ready to execute against Docker/Supabase Cloud.
+- [Phase 1 Field Checklist]: Real-world `>= 30`-photo quarry benchmark (`01-BENCHMARK-REPORT.md` Section 2) pending physical stone samples/API keys; required before Phase 5 `/api/ocr` default provider lock.
+- [Supabase CLI]: Local `npx supabase start && npx supabase test db` unexecuted in container (`supabase` CLI absent from PATH); `pgTAP` suites (`01_governance_rls`, `02_mint_and_first_hop`) ready for Docker/Cloud Postgres.
 
 ## Deferred Items
 
@@ -74,6 +75,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-11-25 17:58
-Stopped at: Phase 2 verified and merged to main (ready for Phase 3 Smart Discuss)
+Last session: 2026-11-25 19:09
+Stopped at: Phase 3 verified and merged to main (ready for Phase 4 Smart Discuss)
 Resume file: None

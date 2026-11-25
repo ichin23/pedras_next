@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike** - Benchmark smartphone OCR accuracy on >=30 real 1 cm quartzite edge photos and lock the physical ink-stamp spec (completed 2026-11-25)
 - [x] **Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting** - Deliver DB-enforced company vetting, immutable `chain_events` ledger, and SSR session security (completed 2026-11-25)
-- [ ] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs
+- [x] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs (completed 2026-11-25)
 - [ ] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers
 - [ ] **Phase 5: Public Provenance Verification, Camera OCR & Retroactive Warnings** - Launch zero-login `/verificar` lookup, spike-selected `/api/ocr` capture, receiving-dock OCR matching, and admin suspension warnings
 - [ ] **Phase 6: Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF** - Enable PIN-gated consumer delivery locks, duplicate/clone banners, and printable `pt-BR` PDF Origin Certificates
@@ -67,8 +67,13 @@ Plans:
   2. An approved `Mineradora` can view its minted blocks, copy/print formatted numeric IDs for 1 cm ink-stamping, inspect custody/split status, and retry submissions on rural 3G without creating duplicate blocks or transfers (`idempotency_key`).
   3. An approved `Mineradora` can initiate a custody transfer of a minted raw block **only** to an approved `Beneficiamento` (non-`Beneficiamento` targets rejected in PostgreSQL) and can cancel the pending transfer before confirmation, with at most one active pending transfer per certificate.
   4. The designated `Beneficiamento` can inspect incoming pending transfers and either confirm physical receipt (taking custody) or reject with a mandatory reason (returning custody to the `Mineradora`).
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 03-01-PLAN.md — Migrations `0005`–`0006` (`certificates`, `transfers`, `idempotency_keys`, Feistel+Damm, `SELECT`-only RLS, RPCs), `seed.sql`, `pgTAP` & SQL parity tests
+- [x] 03-02-PLAN.md — Strict Phase 3 DB types, Zod v4 mint/transfer schemas, and Server Actions (`/painel/emitir`, `/painel/transferir`)
+- [x] 03-03-PLAN.md — Lean 3G quarry minting console, 1 cm printable stamp slip, two-party transfer console, and live `/painel` dashboard
 
 ### Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing
 **Goal:** As a Beneficiamento and downstream seller, I want to split received blocks under mass conservation and forward child lots along valid routes, so that processed stone stays traced to its quarry.
@@ -118,7 +123,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike | 3/3 | Complete | 2026-11-25 |
 | 2. Company Onboarding, Auth Hardening & Central Admin Vetting | 3/3 | Complete | 2026-11-25 |
-| 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 0/TBD | Not started | - |
+| 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 3/3 | Complete | 2026-11-25 |
 | 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 0/TBD | Not started | - |
 | 5. Public Provenance Verification, Camera OCR & Retroactive Warnings | 0/TBD | Not started | - |
 | 6. Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF | 0/TBD | Not started | - |
