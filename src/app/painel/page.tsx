@@ -1,0 +1,506 @@
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Ban,
+  Building2,
+  CheckCircle2,
+  Clock,
+  History,
+  LogOut,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
+import { signOutAction } from '@/app/(auth)/actions';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/primitives';
+import { requireAuthenticatedContext } from '@/lib/auth/session';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { formatCnpj } from '@/lib/validation/cnpj';
+import {
+  CHAIN_EVENT_LABELS,
+  COMPANY_ROLE_LABELS,
+  COMPANY_STATUS_LABELS,
+} from '@/lib/validation/governance';
+import type { CompanyRole, Json } from '@/types/database.types';
+
+export const dynamic = 'force-dynamic';
+
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Sao_Paulo',
+});
+
+function formatSaoPauloDateTime(iso: string | null): string {
+  if (!iso) {
+    return '—';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return DATE_TIME_FORMATTER.format(date);
+}
+
+function summarizeEventMetadata(metadata: Json): string {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    return 'Registro institucional';
+  }
+  const record = metadata as Record<string, Json | undefined>;
+  const parts: string[] = [];
+
+  if (typeof record.assigned_role === 'string' && record.assigned_role in COMPANY_ROLE_LABELS) {
+    parts.push(`Papel oficial: ${COMPANY_ROLE_LABELS[record.assigned_role as CompanyRole]}`);
+  } else if (typeof record.desired_role === 'string' && record.desired_role in COMPANY_ROLE_LABELS) {
+    parts.push(`Papel: ${COMPANY_ROLE_LABELS[record.desired_role as CompanyRole]}`);
+  } else if (typeof record.role === 'string' && record.role in COMPANY_ROLE_LABELS) {
+    parts.push(`Papel: ${COMPANY_ROLE_LABELS[record.role as CompanyRole]}`);
+  }
+
+  if (typeof record.reason === 'string' && record.reason.trim().length > 0) {
+    parts.push(`Justificativa: ${record.reason}`);
+  }
+
+  return parts.length > 0 ? parts.join(' • ') : 'Registro institucional';
+}
+
+function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: string }> {
+  switch (role) {
+    case 'mineradora':
+      return [
+        {
+          title: 'Emissão de blocos na jazida (Fase 3)',
+          detail:
+            'Registro de blocos brutos com identificador Damm exclusivo para carimbo na borda de 1 cm.',
+        },
+        {
+          title: 'Transferência obrigatória ao Beneficiamento (Fase 3)',
+          detail:
+            'Envio em duas etapas exclusivamente para empresas aprovadas com papel de Beneficiamento.',
+        },
+      ];
+    case 'beneficiamento':
+      return [
+        {
+          title: 'Recebimento de blocos da Mineradora (Fase 3)',
+          detail:
+            'Confirmação física de custódia em duas etapas antes do corte ou beneficiamento.',
+        },
+        {
+          title: 'Desdobramento com balanço de massa (Fase 4)',
+          detail:
+            'Geração de certificados filhos rastreáveis à jazida sob conservação de peso e rendimento.',
+        },
+      ];
+    case 'importadora':
+      return [
+        {
+          title: 'Recebimento custodial de lotes beneficiados (Fase 4)',
+          detail:
+            'Confirmação de entrada de lotes serrados ou calibrados na rota de comércio exterior.',
+        },
+        {
+          title: 'Encaminhamento progressivo (Fase 4)',
+          detail:
+            'Transferência direta para Distribuidora ou Loja com etapas intermediárias opcionais.',
+        },
+      ];
+    case 'distribuidora':
+      return [
+        {
+          title: 'Custódia regional de lotes certificados (Fase 4)',
+          detail:
+            'Recebimento de lotes vindos de Beneficiamento ou Importadora com histórico íntegro.',
+        },
+        {
+          title: 'Distribuição para pontos de venda (Fase 4)',
+          detail:
+            'Transferência em duas etapas para Lojas ou preparação para entrega ao consumidor final.',
+        },
+      ];
+    case 'loja':
+      return [
+        {
+          title: 'Recebimento para comercialização (Fase 4)',
+          detail:
+            'Recebimento direto de Beneficiamento, Importadora ou Distribuidora sem etapas rígidas.',
+        },
+        {
+          title: 'Entrega final e PIN de reivindicação (Fase 6)',
+          detail:
+            'Liberação do lote para o Consumidor final registrar a reivindicação contra clonagem.',
+        },
+      ];
+  }
+}
+
+export default async function PainelPage() {
+  const ctx = await requireAuthenticatedContext();
+
+  const headerBar = (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--stone-border)] bg-[var(--stone-surface)] px-5 py-4 shadow-xs">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+          Sessão Autenticada
+        </p>
+        <p className="text-sm font-bold text-[var(--foreground)]">
+          {ctx.user.email ?? 'Operador autenticado'}
+        </p>
+      </div>
+      <form action={signOutAction}>
+        <Button type="submit" variant="outline" size="sm">
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          Sair
+        </Button>
+      </form>
+    </div>
+  );
+
+  if (ctx.isPlatformAdmin && !ctx.company) {
+    return (
+      <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+        {headerBar}
+        <Card>
+          <CardHeader>
+            <div className="mb-2">
+              <Badge variant="approved">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Autoridade Certificadora Central
+              </Badge>
+            </div>
+            <CardTitle className="text-2xl">Console Administrativo Disponível</CardTitle>
+            <CardDescription>
+              Esta conta está habilitada como Autoridade Certificadora Central e não opera como
+              empresa da cadeia.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/admin/empresas"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[var(--stone-emerald-strong)]"
+            >
+              Abrir Console de Empresas (/admin/empresas)
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!ctx.company) {
+    return (
+      <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
+        {headerBar}
+        <Card>
+          <CardHeader>
+            <div className="mb-2">
+              <Badge variant="pending">
+                <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Cadastro Incompleto
+              </Badge>
+            </div>
+            <CardTitle className="text-2xl">Nenhuma empresa vinculada à conta</CardTitle>
+            <CardDescription>
+              Sua conta de usuário está autenticada, mas ainda não enviou os dados da empresa para
+              análise da Autoridade Certificadora.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/cadastro-empresa"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white transition-colors hover:bg-[var(--stone-emerald-strong)]"
+            >
+              Concluir cadastro da empresa
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  const company = ctx.company;
+  const supabase = await createServerSupabaseClient();
+  const { data: recentEvents } = await supabase
+    .from('chain_events')
+    .select('id, event_type, metadata, created_at')
+    .eq('event_scope', 'company')
+    .eq('target_company_id', company.id)
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  const capabilities = getRoleCapabilities(company.role);
+
+  return (
+    <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {headerBar}
+
+      {company.status === 'pending' ? (
+        <section
+          aria-label="Status do credenciamento"
+          className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-amber-950 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <Clock className="mt-1 h-6 w-6 shrink-0 text-[var(--status-amber)]" aria-hidden="true" />
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">Aguardando aprovação</h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-amber-950/90">
+                  Sua solicitação foi registrada na base auditável. Todas as operações da cadeia e
+                  chamadas de emissão, desdobramento ou transferência permanecem bloqueadas no
+                  PostgreSQL até a aprovação pela Autoridade Certificadora Central.
+                </p>
+              </div>
+            </div>
+            <Badge variant="pending">{COMPANY_STATUS_LABELS.pending}</Badge>
+          </div>
+        </section>
+      ) : null}
+
+      {company.status === 'rejected' ? (
+        <section
+          aria-label="Status do credenciamento"
+          className="rounded-2xl border-2 border-red-400 bg-red-50 p-6 text-red-950 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <XCircle className="mt-1 h-6 w-6 shrink-0 text-[var(--status-red)]" aria-hidden="true" />
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">Cadastro recusado</h1>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  A solicitação desta empresa foi recusada pela Autoridade Certificadora Central.
+                </p>
+                <div className="mt-4 rounded-xl border border-red-300 bg-white/90 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-red-800">
+                    Justificativa registrada
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-red-950">
+                    {company.rejectionReason ?? 'Motivo não registrado.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <Badge variant="rejected">{COMPANY_STATUS_LABELS.rejected}</Badge>
+          </div>
+        </section>
+      ) : null}
+
+      {company.status === 'suspended' ? (
+        <section
+          aria-label="Status do credenciamento"
+          className="rounded-2xl border-2 border-red-500 bg-red-100 p-6 text-red-950 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <Ban className="mt-1 h-6 w-6 shrink-0 text-[var(--status-red)]" aria-hidden="true" />
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">Empresa suspensa</h1>
+                <p className="mt-1.5 text-sm leading-relaxed">
+                  Esta empresa está suspensa administrativamente. Novas emissões de blocos,
+                  desdobramentos e transferências de saída estão bloqueados diretamente no
+                  PostgreSQL até eventual reativação pela Autoridade Certificadora.
+                </p>
+                <div className="mt-4 rounded-xl border border-red-400 bg-white p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-red-800">
+                    Motivo da suspensão
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-red-950">
+                    {company.suspensionReason ?? 'Motivo não registrado.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <Badge variant="suspended">{COMPANY_STATUS_LABELS.suspended}</Badge>
+          </div>
+        </section>
+      ) : null}
+
+      {company.status === 'approved' ? (
+        <section
+          aria-label="Status do credenciamento"
+          className="rounded-2xl border-2 border-emerald-700/40 bg-emerald-50 p-6 text-[#064e3b] shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <CheckCircle2
+                className="mt-1 h-6 w-6 shrink-0 text-[var(--stone-emerald)]"
+                aria-hidden="true"
+              />
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight">Empresa aprovada</h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#064e3b]/90">
+                  Credenciamento ativo na cadeia das Pedras de São Thomé com papel oficial imutável{' '}
+                  <strong>{COMPANY_ROLE_LABELS[company.role]}</strong>.
+                </p>
+              </div>
+            </div>
+            <Badge variant="approved">
+              {COMPANY_STATUS_LABELS.approved} • {COMPANY_ROLE_LABELS[company.role]}
+            </Badge>
+          </div>
+        </section>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dossiê da Empresa</CardTitle>
+          <CardDescription>
+            Dados oficiais verificados diretamente na tabela companies do PostgreSQL.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                Nome Fantasia
+              </dt>
+              <dd className="mt-1 text-sm font-bold text-[var(--foreground)]">
+                {company.tradeName}
+              </dd>
+            </div>
+
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                Razão Social
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+                {company.legalName}
+              </dd>
+            </div>
+
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                CNPJ
+              </dt>
+              <dd className="mt-1 font-mono text-sm font-bold text-[var(--foreground)]">
+                {formatCnpj(company.cnpj)}
+              </dd>
+            </div>
+
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                Localização
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+                {company.municipality} / {company.stateUf}
+              </dd>
+            </div>
+
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                {company.status === 'approved' || company.status === 'suspended'
+                  ? 'Papel Oficial (Imutável)'
+                  : 'Papel Solicitado'}
+              </dt>
+              <dd className="mt-1 text-sm font-bold text-[var(--stone-emerald-strong)]">
+                {COMPANY_ROLE_LABELS[
+                  company.status === 'approved' || company.status === 'suspended'
+                    ? company.role
+                    : company.desiredRole
+                ]}
+              </dd>
+            </div>
+
+            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+                Registro ANM / Jazida
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+                {company.quarryRegistry ?? 'Não informado'}
+              </dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
+      {company.status === 'approved' ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Escopo Operacional Credenciado</CardTitle>
+            <CardDescription>
+              Módulos liberados para o papel oficial{' '}
+              <strong>{COMPANY_ROLE_LABELS[company.role]}</strong> nas próximas etapas da
+              plataforma.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {capabilities.map((capability) => (
+              <div
+                key={capability.title}
+                className="rounded-xl border border-emerald-700/25 bg-emerald-50/60 p-4"
+              >
+                <p className="text-sm font-bold text-[#064e3b]">{capability.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--stone-muted)]">
+                  {capability.detail}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : (
+        <div
+          role="note"
+          className="flex items-start gap-2.5 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-surface)] p-4 text-sm text-[var(--stone-muted)]"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-amber)]" aria-hidden="true" />
+          <p>
+            Controles operacionais de emissão, desdobramento e custódia ficam visíveis e ativos
+            somente quando o status da empresa no PostgreSQL está como <strong>Aprovada</strong>.
+          </p>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <History className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
+            <CardTitle>Histórico de Governança (chain_events)</CardTitle>
+          </div>
+          <CardDescription>
+            Registro imutável dos eventos de credenciamento desta empresa.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {recentEvents && recentEvents.length > 0 ? (
+            <ul className="space-y-3">
+              {recentEvents.map((event) => (
+                <li
+                  key={event.id}
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/45 p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-[var(--foreground)]">
+                      {CHAIN_EVENT_LABELS[event.event_type] ?? event.event_type}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--stone-muted)]">
+                      {summarizeEventMetadata(event.metadata)}
+                    </p>
+                  </div>
+                  <time
+                    dateTime={event.created_at}
+                    className="shrink-0 font-mono text-xs font-semibold text-[var(--stone-muted)]"
+                  >
+                    {formatSaoPauloDateTime(event.created_at)}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--stone-muted)]">
+              Nenhum evento de governança registrado ainda para esta empresa.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
