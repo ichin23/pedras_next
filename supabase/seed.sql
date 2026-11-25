@@ -87,6 +87,40 @@ VALUES
     '{"display_name":"Pedras Mineiras Comércio"}'::jsonb,
     now(),
     now()
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-4000-8000-000000000005',
+    'authenticated',
+    'authenticated',
+    'distribuidora@pedrasaothome.local',
+    extensions.crypt('PedraDev!2026', extensions.gen_salt('bf')),
+    now(),
+    '',
+    '',
+    '',
+    '',
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"Distribuidora Pedra Real"}'::jsonb,
+    now(),
+    now()
+  ),
+  (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-4000-8000-000000000006',
+    'authenticated',
+    'authenticated',
+    'loja@pedrasaothome.local',
+    extensions.crypt('PedraDev!2026', extensions.gen_salt('bf')),
+    now(),
+    '',
+    '',
+    '',
+    '',
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"Loja São Thomé Revestimentos"}'::jsonb,
+    now(),
+    now()
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -136,6 +170,26 @@ VALUES
     '00000000-0000-4000-8000-000000000004',
     '00000000-0000-4000-8000-000000000004',
     '{"sub":"00000000-0000-4000-8000-000000000004","email":"loja.pendente@pedrasaothome.local","email_verified":true}'::jsonb,
+    'email',
+    now(),
+    now(),
+    now()
+  ),
+  (
+    '20000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000005',
+    '{"sub":"00000000-0000-4000-8000-000000000005","email":"distribuidora@pedrasaothome.local","email_verified":true}'::jsonb,
+    'email',
+    now(),
+    now(),
+    now()
+  ),
+  (
+    '20000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000006',
+    '{"sub":"00000000-0000-4000-8000-000000000006","email":"loja@pedrasaothome.local","email_verified":true}'::jsonb,
     'email',
     now(),
     now(),
@@ -219,6 +273,38 @@ VALUES
     NULL,
     NULL,
     NULL
+  ),
+  (
+    '10000000-0000-4000-8000-000000000005',
+    '33000167000101',
+    'Distribuidora Pedra Real de Revestimentos Ltda',
+    'Distribuidora Pedra Real',
+    'distribuidora',
+    'distribuidora',
+    'approved',
+    'MG',
+    'Belo Horizonte',
+    NULL,
+    now(),
+    '00000000-0000-4000-8000-000000000001',
+    now(),
+    '00000000-0000-4000-8000-000000000001'
+  ),
+  (
+    '10000000-0000-4000-8000-000000000006',
+    '19131243000197',
+    'Loja São Thomé Revestimentos Naturais Ltda',
+    'Loja São Thomé Revestimentos',
+    'loja',
+    'loja',
+    'approved',
+    'SP',
+    'São Paulo',
+    NULL,
+    now(),
+    '00000000-0000-4000-8000-000000000001',
+    now(),
+    '00000000-0000-4000-8000-000000000001'
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -244,6 +330,18 @@ VALUES
   (
     '10000000-0000-4000-8000-000000000004',
     '00000000-0000-4000-8000-000000000004',
+    'owner',
+    true
+  ),
+  (
+    '10000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000005',
+    'owner',
+    true
+  ),
+  (
+    '10000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000006',
     'owner',
     true
   )
@@ -358,4 +456,92 @@ WHERE NOT EXISTS (
   WHERE ce.event_scope = 'company'
     AND ce.target_company_id = '10000000-0000-4000-8000-000000000004'
     AND ce.event_type = 'company_onboarding_submitted'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  actor_company_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000005',
+  'company_onboarding_submitted',
+  '00000000-0000-4000-8000-000000000005',
+  '10000000-0000-4000-8000-000000000005',
+  '{"cnpj":"33000167000101","desired_role":"distribuidora","state_uf":"MG","municipality":"Belo Horizonte"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000005'
+    AND ce.event_type = 'company_onboarding_submitted'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000005',
+  'company_approved',
+  '00000000-0000-4000-8000-000000000001',
+  '{"desired_role":"distribuidora","assigned_role":"distribuidora"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000005'
+    AND ce.event_type = 'company_approved'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  actor_company_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000006',
+  'company_onboarding_submitted',
+  '00000000-0000-4000-8000-000000000006',
+  '10000000-0000-4000-8000-000000000006',
+  '{"cnpj":"19131243000197","desired_role":"loja","state_uf":"SP","municipality":"São Paulo"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000006'
+    AND ce.event_type = 'company_onboarding_submitted'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000006',
+  'company_approved',
+  '00000000-0000-4000-8000-000000000001',
+  '{"desired_role":"loja","assigned_role":"loja"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000006'
+    AND ce.event_type = 'company_approved'
 );
