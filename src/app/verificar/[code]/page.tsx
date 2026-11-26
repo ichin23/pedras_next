@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { Badge } from '@/components/ui/primitives';
+import { ArrowLeft } from 'lucide-react';
 import { PublicVerificationConsole } from '@/components/verify/PublicVerificationConsole';
 import { getCertCodeLength } from '@/lib/damm/damm';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
@@ -59,19 +58,18 @@ export default async function VerifyCertificateByCodePage({ params }: VerifyCode
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-4xl flex-col gap-6 px-4 py-8 text-stone-900 sm:px-6">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/verificar"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm font-bold text-stone-900 hover:bg-stone-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 text-[var(--stone-secondary)]" strokeWidth={1.5} aria-hidden="true" />
           Nova consulta pública
         </Link>
-        <Badge variant="approved">
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Consulta Pública • Consumidor Final
-        </Badge>
+        <span className="text-xs font-medium text-[var(--stone-muted)]">
+          Registro público · Consumidor final
+        </span>
       </div>
 
       <PublicVerificationConsole

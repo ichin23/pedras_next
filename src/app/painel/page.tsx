@@ -211,18 +211,18 @@ export default async function PainelPage() {
   const ctx = await requireAuthenticatedContext();
 
   const headerBar = (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--stone-border)] bg-[var(--stone-surface)] px-5 py-4 shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--stone-border)] bg-[var(--stone-surface)] px-5 py-4 shadow-[0_1px_2px_rgba(31,27,22,0.04)]">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
-          Sessão Autenticada
+        <p className="text-xs font-medium text-[var(--stone-muted)]">
+          Sessão autenticada
         </p>
-        <p className="text-sm font-bold text-[var(--foreground)]">
+        <p className="text-sm font-medium text-[var(--foreground)]">
           {ctx.user.email ?? 'Operador autenticado'}
         </p>
       </div>
       <form action={signOutAction}>
         <Button type="submit" variant="outline" size="sm">
-          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <LogOut className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           Sair
         </Button>
       </form>
@@ -391,23 +391,23 @@ export default async function PainelPage() {
   const capabilities = getRoleCapabilities(company.role);
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       {headerBar}
 
       {company.status === 'pending' ? (
         <section
           aria-label="Status do credenciamento"
-          className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-6 text-amber-950 shadow-sm"
+          className="rounded-[16px] border border-amber-700/25 bg-amber-50/75 p-6 text-amber-950 shadow-[0_1px_2px_rgba(31,27,22,0.04)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <Clock className="mt-1 h-6 w-6 shrink-0 text-[var(--status-amber)]" aria-hidden="true" />
+              <Clock className="mt-1 h-5 w-5 shrink-0 text-[var(--status-amber)]" strokeWidth={1.5} aria-hidden="true" />
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight">Aguardando aprovação</h1>
+                <h1 className="text-2xl font-medium tracking-tight">Aguardando aprovação</h1>
                 <p className="mt-1.5 text-sm leading-relaxed text-amber-950/90">
-                  Sua solicitação foi registrada na base auditável. Todas as operações da cadeia e
-                  chamadas de emissão, desdobramento ou transferência permanecem bloqueadas no
-                  PostgreSQL até a aprovação pela Autoridade Certificadora Central.
+                  Sua solicitação foi registrada na base oficial. Todas as operações da cadeia e
+                  chamadas de emissão, desdobramento ou transferência permanecem bloqueadas até a
+                  aprovação pela Autoridade Certificadora Central.
                 </p>
               </div>
             </div>
@@ -419,21 +419,21 @@ export default async function PainelPage() {
       {company.status === 'rejected' ? (
         <section
           aria-label="Status do credenciamento"
-          className="rounded-2xl border-2 border-red-400 bg-red-50 p-6 text-red-950 shadow-sm"
+          className="rounded-[16px] border border-red-700/25 bg-red-50/75 p-6 text-red-950 shadow-[0_1px_2px_rgba(31,27,22,0.04)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <XCircle className="mt-1 h-6 w-6 shrink-0 text-[var(--status-red)]" aria-hidden="true" />
+              <XCircle className="mt-1 h-5 w-5 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight">Cadastro recusado</h1>
+                <h1 className="text-2xl font-medium tracking-tight">Cadastro recusado</h1>
                 <p className="mt-1.5 text-sm leading-relaxed">
                   A solicitação desta empresa foi recusada pela Autoridade Certificadora Central.
                 </p>
-                <div className="mt-4 rounded-xl border border-red-300 bg-white/90 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-red-800">
+                <div className="mt-4 rounded-[10px] border border-red-700/20 bg-[var(--stone-surface)] p-4">
+                  <p className="text-xs font-medium text-red-800">
                     Justificativa registrada
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-red-950">
+                  <p className="mt-1 text-sm font-medium text-red-950">
                     {company.rejectionReason ?? 'Motivo não registrado.'}
                   </p>
                 </div>
@@ -447,23 +447,23 @@ export default async function PainelPage() {
       {company.status === 'suspended' ? (
         <section
           aria-label="Status do credenciamento"
-          className="rounded-2xl border-2 border-red-500 bg-red-100 p-6 text-red-950 shadow-sm"
+          className="rounded-[16px] border border-red-700/30 bg-red-50/85 p-6 text-red-950 shadow-[0_1px_2px_rgba(31,27,22,0.04)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
-              <Ban className="mt-1 h-6 w-6 shrink-0 text-[var(--status-red)]" aria-hidden="true" />
+              <Ban className="mt-1 h-5 w-5 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight">Empresa suspensa</h1>
+                <h1 className="text-2xl font-medium tracking-tight">Empresa suspensa</h1>
                 <p className="mt-1.5 text-sm leading-relaxed">
                   Esta empresa está suspensa administrativamente. Novas emissões de blocos,
-                  desdobramentos e transferências de saída estão bloqueados diretamente no
-                  PostgreSQL até eventual reativação pela Autoridade Certificadora.
+                  desdobramentos e transferências de saída permanecem bloqueados até reativação pela
+                  Autoridade Certificadora.
                 </p>
-                <div className="mt-4 rounded-xl border border-red-400 bg-white p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-red-800">
+                <div className="mt-4 rounded-[10px] border border-red-700/20 bg-[var(--stone-surface)] p-4">
+                  <p className="text-xs font-medium text-red-800">
                     Motivo da suspensão
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-red-950">
+                  <p className="mt-1 text-sm font-medium text-red-950">
                     {company.suspensionReason ?? 'Motivo não registrado.'}
                   </p>
                 </div>
@@ -477,24 +477,25 @@ export default async function PainelPage() {
       {company.status === 'approved' ? (
         <section
           aria-label="Status do credenciamento"
-          className="rounded-2xl border-2 border-emerald-700/40 bg-emerald-50 p-6 text-[#064e3b] shadow-sm"
+          className="rounded-[16px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)] p-6 text-[var(--stone-emerald-strong)] shadow-[0_1px_2px_rgba(31,27,22,0.04)]"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <CheckCircle2
-                className="mt-1 h-6 w-6 shrink-0 text-[var(--stone-emerald)]"
+                className="mt-1 h-5 w-5 shrink-0 text-[var(--stone-emerald)]"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
               <div>
-                <h1 className="text-2xl font-extrabold tracking-tight">Empresa aprovada</h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#064e3b]/90">
+                <h1 className="text-2xl font-medium tracking-tight">Empresa aprovada</h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--stone-emerald-strong)]/90">
                   Credenciamento ativo na cadeia das Pedras de São Thomé com papel oficial imutável{' '}
-                  <strong>{COMPANY_ROLE_LABELS[company.role]}</strong>.
+                  <strong className="font-medium">{COMPANY_ROLE_LABELS[company.role]}</strong>.
                 </p>
               </div>
             </div>
             <Badge variant="approved">
-              {COMPANY_STATUS_LABELS.approved} • {COMPANY_ROLE_LABELS[company.role]}
+              {COMPANY_STATUS_LABELS.approved} · {COMPANY_ROLE_LABELS[company.role]}
             </Badge>
           </div>
         </section>
@@ -502,56 +503,56 @@ export default async function PainelPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Dossiê da Empresa</CardTitle>
+          <CardTitle>Dossiê da empresa</CardTitle>
           <CardDescription>
-            Dados oficiais verificados diretamente na tabela companies do PostgreSQL.
+            Dados cadastrais homologados pela Autoridade Certificadora.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
-                Nome Fantasia
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
+                Nome fantasia
               </dt>
-              <dd className="mt-1 text-sm font-bold text-[var(--foreground)]">
+              <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
                 {company.tradeName}
               </dd>
             </div>
 
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
-                Razão Social
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
+                Razão social
               </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+              <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
                 {company.legalName}
               </dd>
             </div>
 
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
                 CNPJ
               </dt>
-              <dd className="mt-1 font-mono text-sm font-bold text-[var(--foreground)]">
+              <dd className="mt-1 font-mono text-sm font-medium tabular-nums text-[var(--foreground)]">
                 {formatCnpj(company.cnpj)}
               </dd>
             </div>
 
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
                 Localização
               </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+              <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
                 {company.municipality} / {company.stateUf}
               </dd>
             </div>
 
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
                 {company.status === 'approved' || company.status === 'suspended'
-                  ? 'Papel Oficial (Imutável)'
-                  : 'Papel Solicitado'}
+                  ? 'Papel oficial (imutável)'
+                  : 'Papel solicitado'}
               </dt>
-              <dd className="mt-1 text-sm font-bold text-[var(--stone-emerald-strong)]">
+              <dd className="mt-1 text-sm font-medium text-[var(--stone-emerald-strong)]">
                 {COMPANY_ROLE_LABELS[
                   company.status === 'approved' || company.status === 'suspended'
                     ? company.role
@@ -560,11 +561,11 @@ export default async function PainelPage() {
               </dd>
             </div>
 
-            <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-3.5">
-              <dt className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
+            <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+              <dt className="text-xs font-medium text-[var(--stone-muted)]">
                 Registro ANM / Jazida
               </dt>
-              <dd className="mt-1 text-sm font-semibold text-[var(--foreground)]">
+              <dd className="mt-1 text-sm font-medium text-[var(--foreground)]">
                 {company.quarryRegistry ?? 'Não informado'}
               </dd>
             </div>
@@ -576,46 +577,49 @@ export default async function PainelPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Resumo Operacional e Custódia</CardTitle>
+              <CardTitle>Resumo operacional e custódia</CardTitle>
               <CardDescription>
-                Indicadores em tempo real protegidos por RLS no PostgreSQL para{' '}
-                <strong>{COMPANY_ROLE_LABELS[company.role]}</strong>.
+                Indicadores em tempo real para{' '}
+                <strong className="font-medium text-[var(--foreground)]">
+                  {COMPANY_ROLE_LABELS[company.role]}
+                </strong>
+                .
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/55 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--stone-muted)]">
-                    Blocos Emitidos
+                <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+                  <p className="text-xs font-medium text-[var(--stone-muted)]">
+                    Blocos emitidos
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--foreground)]">
+                  <p className="mt-2 font-mono text-[28px] leading-none font-medium tabular-nums text-[var(--foreground)]">
                     {mintedBlocksCount}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-emerald-700/25 bg-emerald-50/70 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#064e3b]">
-                    Em Custódia
+                <div className="rounded-[12px] border border-[#14533c]/20 bg-[var(--stone-emerald-tint)] p-4">
+                  <p className="text-xs font-medium text-[var(--stone-emerald-strong)]">
+                    Em custódia
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--stone-emerald-strong)]">
+                  <p className="mt-2 font-mono text-[28px] leading-none font-medium tabular-nums text-[var(--stone-emerald-strong)]">
                     {activeCustodyCount}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                    Envios Pendentes
+                <div className="rounded-[12px] border border-amber-700/20 bg-amber-50/75 p-4">
+                  <p className="text-xs font-medium text-amber-900">
+                    Envios pendentes
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--status-amber)]">
+                  <p className="mt-2 font-mono text-[28px] leading-none font-medium tabular-nums text-[var(--status-amber)]">
                     {pendingOutboundCount}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                    Recebimentos Pendentes
+                <div className="rounded-[12px] border border-amber-700/20 bg-amber-50/75 p-4">
+                  <p className="text-xs font-medium text-amber-900">
+                    Recebimentos pendentes
                   </p>
-                  <p className="mt-1 font-mono text-2xl font-extrabold text-[var(--status-amber)]">
+                  <p className="mt-2 font-mono text-[28px] leading-none font-medium tabular-nums text-[var(--status-amber)]">
                     {pendingInboundCount}
                   </p>
                 </div>
@@ -754,11 +758,11 @@ export default async function PainelPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <History className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
-            <CardTitle>Histórico Auditável (chain_events)</CardTitle>
+            <History className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+            <CardTitle>Histórico auditável de eventos</CardTitle>
           </div>
           <CardDescription>
-            Registro imutável dos eventos de governança e movimentação de certificados (horário
+            Registro imutável de governança e movimentação de certificados (horário
             America/Sao_Paulo).
           </CardDescription>
         </CardHeader>

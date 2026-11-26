@@ -78,24 +78,24 @@ export default async function EntregasConsumidorPage() {
   ]);
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <nav
         aria-label="Navegação operacional"
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <Link
           href="/painel"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 text-[var(--stone-secondary)]" strokeWidth={1.5} aria-hidden="true" />
           Painel da Empresa
         </Link>
 
         <Link
           href="/painel/transferir"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-emerald)]/40 bg-emerald-50 px-4 py-2 text-sm font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-100"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)] px-4 py-2 text-sm font-medium text-[var(--stone-emerald-strong)] transition-colors hover:bg-[#dfece5]"
         >
-          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeftRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           Transferências B2B
         </Link>
       </nav>
@@ -104,13 +104,13 @@ export default async function EntregasConsumidorPage() {
         <CardContent className="flex flex-wrap items-center justify-between gap-4 py-5">
           <div className="space-y-1.5">
             <Badge variant="approved">
-              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              {COMPANY_ROLE_LABELS[ctx.company.role]} Credenciada
+              <KeyRound className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              {COMPANY_ROLE_LABELS[ctx.company.role]} credenciada
             </Badge>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
-              Entregas ao Consumidor Final e PIN de Reivindicação
+            <h1 className="text-2xl font-medium tracking-tight text-[var(--foreground)]">
+              Entregas ao consumidor final e PIN de reivindicação
             </h1>
-            <p className="text-sm text-[var(--stone-muted)]">
+            <p className="text-sm text-[var(--stone-secondary)]">
               Gere um PIN único de 6 dígitos para o comprador travar o certificado em /verificar
               contra clonagem e baixe o Certificado de Origem em PDF.
             </p>

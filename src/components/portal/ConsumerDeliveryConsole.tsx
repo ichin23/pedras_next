@@ -305,7 +305,7 @@ export function ConsumerDeliveryConsole({
       {errorMessage ? (
         <div
           role="alert"
-          className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900"
+          className="rounded-[10px] border border-red-700/25 bg-red-50/85 p-4 text-sm font-medium text-red-900"
         >
           {errorMessage}
         </div>
@@ -316,15 +316,15 @@ export function ConsumerDeliveryConsole({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
-              <CardTitle>Aguardando Reivindicação do Consumidor Final</CardTitle>
+              <KeyRound className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+              <CardTitle>Aguardando reivindicação do consumidor final</CardTitle>
             </div>
             <Badge variant="pending">{readyCertificates.length} com PIN ativo</Badge>
           </div>
           <CardDescription>
             Envie o código do certificado e o PIN de 6 dígitos no recibo ou pelo WhatsApp. O PIN
-            é armazenado apenas como hash bcrypt no PostgreSQL; caso precise, reemita ou cancele
-            antes do consumidor reivindicar.
+            é armazenado apenas como hash bcrypt; caso precise, reemita ou cancele antes do
+            consumidor reivindicar.
           </CardDescription>
         </CardHeader>
 
@@ -343,44 +343,44 @@ export function ConsumerDeliveryConsole({
                   <li
                     key={cert.id}
                     data-testid={`ready-delivery-${cert.id}`}
-                    className="rounded-2xl border-2 border-[var(--stone-emerald)]/35 bg-emerald-50/45 p-4 space-y-3"
+                    className="space-y-3 rounded-[14px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)]/55 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-lg font-extrabold text-[var(--foreground)]">
+                        <span className="font-mono text-lg font-medium tabular-nums text-[var(--foreground)]">
                           {formatCertificateCode(cert.certificate_code)}
                         </span>
                         <Badge variant="approved">{CERTIFICATE_STATUS_LABELS.ready_for_claim}</Badge>
                       </div>
-                      <span className="text-xs font-semibold text-[var(--stone-muted)]">
+                      <span className="text-xs font-medium tabular-nums text-[var(--stone-muted)]">
                         Liberado em {formatSaoPauloDateTime(cert.claim_ready_at)}
                       </span>
                     </div>
 
-                    <p className="text-sm font-semibold text-[var(--foreground)]">
-                      {cert.stone_variety} • {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
-                      {cert.area_m2 !== null ? ` • ${cert.area_m2.toLocaleString('pt-BR')} m²` : ''}
+                    <p className="text-sm font-medium tabular-nums text-[var(--foreground)]">
+                      {cert.stone_variety} · {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
+                      {cert.area_m2 !== null ? ` · ${cert.area_m2.toLocaleString('pt-BR')} m²` : ''}
                     </p>
 
                     {issuedPin ? (
                       <div
                         data-testid={`issued-pin-${cert.id}`}
-                        className="rounded-xl border-2 border-emerald-600 bg-white p-4 space-y-2"
+                        className="space-y-1.5 rounded-[10px] border border-[#14533c]/30 bg-[var(--stone-surface)] p-4"
                       >
-                        <p className="text-xs font-bold uppercase tracking-wide text-emerald-900">
-                          PIN de Entrega (uso único — exiba ou envie agora ao comprador)
+                        <p className="text-xs font-medium text-[var(--stone-emerald-strong)]">
+                          PIN de entrega (uso único — exiba ou envie agora ao comprador)
                         </p>
-                        <p className="font-mono text-3xl font-extrabold tracking-[0.25em] text-emerald-950">
+                        <p className="font-mono text-3xl font-medium tracking-[0.25em] tabular-nums text-[var(--foreground)]">
                           {issuedPin}
                         </p>
-                        <p className="text-xs text-stone-700">
+                        <p className="text-xs text-[var(--stone-secondary)]">
                           Por segurança, este PIN não fica salvo em texto claro após sair desta tela.
                         </p>
                       </div>
                     ) : (
-                      <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-950">
-                        PIN já emitido anteriormente (hash protegido no banco). Caso o comprador tenha
-                        perdido o número, clique em <strong>Reemitir novo PIN</strong>.
+                      <p className="rounded-[10px] border border-amber-700/20 bg-amber-50/75 p-3 text-xs text-amber-950">
+                        PIN já emitido anteriormente. Caso o comprador tenha perdido o número, clique
+                        em <strong className="font-medium">Reemitir novo PIN</strong>.
                       </p>
                     )}
 
@@ -391,7 +391,7 @@ export function ConsumerDeliveryConsole({
                         size="sm"
                         onClick={() => void handleCopyShareMessage(cert, issuedPin)}
                       >
-                        <Copy className="h-4 w-4" aria-hidden="true" />
+                        <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         {issuedPin ? 'Copiar PIN e Link' : 'Copiar Link /verificar'}
                       </Button>
 
@@ -399,9 +399,9 @@ export function ConsumerDeliveryConsole({
                         href={resolveWhatsappHref(cert, issuedPin)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] bg-[var(--stone-emerald)] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[var(--stone-emerald-strong)]"
                       >
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        <MessageCircle className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         Compartilhar no WhatsApp
                       </a>
 
@@ -412,7 +412,7 @@ export function ConsumerDeliveryConsole({
                         disabled={busyCertId !== null}
                         onClick={() => void handleMarkReady(cert)}
                       >
-                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                        <RefreshCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         {isBusy ? 'Gerando...' : 'Reemitir novo PIN'}
                       </Button>
 
@@ -423,24 +423,24 @@ export function ConsumerDeliveryConsole({
                         disabled={busyCertId !== null}
                         onClick={() => void handleCancelReady(cert)}
                       >
-                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                        <RotateCcw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         Cancelar liberação
                       </Button>
 
                       <a
                         href={`/api/public/certificate-pdf/${cert.certificate_code}`}
                         download={`certificado-origem-${cert.certificate_code}.pdf`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--stone-elevated)]"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        <FileDown className="h-4 w-4" aria-hidden="true" />
+                        <FileDown className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
                         Baixar PDF
                       </a>
 
                       <Link
                         href={`/verificar/${cert.certificate_code}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--stone-emerald-strong)] hover:bg-[var(--stone-elevated)]"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2 text-xs font-medium text-[var(--stone-emerald-strong)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         Abrir /verificar
                       </Link>
                     </div>
@@ -457,9 +457,9 @@ export function ConsumerDeliveryConsole({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <PackageCheck className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
+              <PackageCheck className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
               <CardTitle>
-                Lotes em Estoque Elegíveis ({COMPANY_ROLE_LABELS[company.role]})
+                Lotes em estoque elegíveis ({COMPANY_ROLE_LABELS[company.role]})
               </CardTitle>
             </div>
             <Badge variant="neutral">{activeEligibleCertificates.length} disponíveis</Badge>
@@ -483,21 +483,21 @@ export function ConsumerDeliveryConsole({
                   <li
                     key={cert.id}
                     data-testid={`eligible-delivery-${cert.id}`}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-[var(--stone-border)] bg-[var(--stone-surface)] p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-lg font-extrabold text-[var(--foreground)]">
+                        <span className="font-mono text-lg font-medium tabular-nums text-[var(--foreground)]">
                           {formatCertificateCode(cert.certificate_code)}
                         </span>
                         <Badge variant="neutral">Prof. {cert.depth}</Badge>
                       </div>
-                      <p className="text-sm font-semibold text-[var(--foreground)]">
-                        {cert.stone_variety} • {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
-                        {cert.area_m2 !== null ? ` • ${cert.area_m2.toLocaleString('pt-BR')} m²` : ''}
+                      <p className="text-sm font-medium tabular-nums text-[var(--foreground)]">
+                        {cert.stone_variety} · {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
+                        {cert.area_m2 !== null ? ` · ${cert.area_m2.toLocaleString('pt-BR')} m²` : ''}
                       </p>
-                      <p className="text-xs text-[var(--stone-muted)]">
-                        {cert.quarry_lot_ref ? `Jazida: ${cert.quarry_lot_ref} • ` : ''}
+                      <p className="text-xs text-[var(--stone-secondary)]">
+                        {cert.quarry_lot_ref ? `Jazida: ${cert.quarry_lot_ref} · ` : ''}
                         Etapa: {CHAIN_STAGE_LABELS[company.role]}
                       </p>
                     </div>
@@ -506,9 +506,9 @@ export function ConsumerDeliveryConsole({
                       <a
                         href={`/api/public/certificate-pdf/${cert.certificate_code}`}
                         download={`certificado-origem-${cert.certificate_code}.pdf`}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3.5 py-2 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--stone-elevated)]"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        <FileDown className="h-4 w-4" aria-hidden="true" />
+                        <FileDown className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
                         Baixar PDF
                       </a>
 
@@ -518,7 +518,7 @@ export function ConsumerDeliveryConsole({
                         disabled={busyCertId !== null}
                         onClick={() => void handleMarkReady(cert)}
                       >
-                        <KeyRound className="h-4 w-4" aria-hidden="true" />
+                        <KeyRound className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         {isBusy ? 'Gerando PIN...' : 'Liberar para Entrega (Gerar PIN)'}
                       </Button>
                     </div>
@@ -535,8 +535,8 @@ export function ConsumerDeliveryConsole({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[var(--stone-emerald)]" aria-hidden="true" />
-              <CardTitle>Entregas Reivindicadas pelo Consumidor</CardTitle>
+              <ShieldCheck className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+              <CardTitle>Entregas reivindicadas pelo consumidor</CardTitle>
             </div>
             <Badge variant="approved">{claimedCertificates.length} travadas</Badge>
           </div>
@@ -559,22 +559,22 @@ export function ConsumerDeliveryConsole({
                   <li
                     key={cert.id}
                     data-testid={`claimed-delivery-${cert.id}`}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/45 p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--stone-border)] bg-[var(--background)]/65 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-base font-extrabold text-[var(--foreground)]">
+                        <span className="font-mono text-base font-medium tabular-nums text-[var(--foreground)]">
                           {formatCertificateCode(cert.certificate_code)}
                         </span>
                         <Badge variant="approved">
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                           {CERTIFICATE_STATUS_LABELS.claimed}
                         </Badge>
                       </div>
-                      <p className="text-xs font-semibold text-[var(--foreground)]">
-                        {cert.stone_variety} • {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
+                      <p className="text-xs font-medium tabular-nums text-[var(--foreground)]">
+                        {cert.stone_variety} · {cert.initial_weight_kg.toLocaleString('pt-BR')} kg
                       </p>
-                      <p className="text-xs text-[var(--stone-muted)]">
+                      <p className="text-xs tabular-nums text-[var(--stone-muted)]">
                         Reivindicado em{' '}
                         {formatSaoPauloDateTime(claim?.claimed_at ?? cert.updated_at)}
                       </p>
@@ -584,16 +584,16 @@ export function ConsumerDeliveryConsole({
                       <a
                         href={`/api/public/certificate-pdf/${cert.certificate_code}`}
                         download={`certificado-origem-${cert.certificate_code}.pdf`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--stone-elevated)]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        <FileDown className="h-4 w-4" aria-hidden="true" />
+                        <FileDown className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
                         Baixar PDF
                       </a>
                       <Link
                         href={`/verificar/${cert.certificate_code}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--stone-emerald-strong)] hover:bg-[var(--stone-elevated)]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3 py-1.5 text-xs font-medium text-[var(--stone-emerald-strong)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                         Ver Registro Público
                       </Link>
                     </div>

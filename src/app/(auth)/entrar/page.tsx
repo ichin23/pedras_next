@@ -3,10 +3,9 @@
 import { Suspense, useActionState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertTriangle, Building2, LogIn, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Building2, LogIn } from 'lucide-react';
 import { signInAction, type AuthActionState } from '@/app/(auth)/actions';
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -27,13 +26,8 @@ function SignInFormContent() {
   return (
     <Card>
       <CardHeader>
-        <div className="mb-2">
-          <Badge variant="approved">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Acesso Institucional
-          </Badge>
-        </div>
-        <CardTitle className="text-2xl">Entrar no Portal</CardTitle>
+        <p className="text-xs font-medium text-[var(--stone-muted)]">Acesso institucional</p>
+        <CardTitle className="mt-1 text-2xl">Entrar no Portal</CardTitle>
         <CardDescription>
           Acesse com suas credenciais para acompanhar o credenciamento da empresa ou gerenciar
           aprovações da Autoridade Certificadora.
@@ -44,9 +38,9 @@ function SignInFormContent() {
         {state.error ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-sm font-medium text-red-900"
+            className="flex items-start gap-2.5 rounded-[10px] border border-red-700/25 bg-red-50/85 p-3.5 text-sm font-medium text-red-900"
           >
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red)]" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
             <p>{state.error}</p>
           </div>
         ) : null}
@@ -100,8 +94,8 @@ function SignInFormContent() {
           </Button>
         </form>
 
-        <div className="rounded-xl border border-[var(--stone-border)] bg-[var(--stone-elevated)]/65 p-4 text-sm text-[var(--stone-muted)]">
-          <p className="font-semibold text-[var(--foreground)]">
+        <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4 text-sm text-[var(--stone-secondary)]">
+          <p className="font-medium text-[var(--foreground)]">
             Ainda não solicitou credenciamento da sua empresa?
           </p>
           <p className="mt-1">
@@ -110,9 +104,9 @@ function SignInFormContent() {
           </p>
           <Link
             href="/cadastro-empresa"
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-[var(--stone-border)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-bold text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
+            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
           >
-            <Building2 className="h-4 w-4 text-[var(--stone-emerald)]" aria-hidden="true" />
+            <Building2 className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
             Credenciar Empresa
           </Link>
         </div>

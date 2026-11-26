@@ -20,6 +20,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { StoneEdgeOcrCapture } from '@/components/ocr/StoneEdgeOcrCapture';
+import { StoneEdgeStamp } from '@/components/ui/StoneEdgeStamp';
 import {
   Badge,
   Button,
@@ -37,7 +38,11 @@ import {
 } from '@/lib/damm/damm';
 import { normalizeDeliveryPin } from '@/lib/validation/claim';
 import { COMPANY_ROLE_LABELS } from '@/lib/validation/governance';
-import { CERTIFICATE_EVENT_LABELS, CERTIFICATE_STATUS_LABELS, CHAIN_STAGE_LABELS } from '@/lib/validation/mint';
+import {
+  CERTIFICATE_EVENT_LABELS,
+  CERTIFICATE_STATUS_LABELS,
+  CHAIN_STAGE_LABELS,
+} from '@/lib/validation/mint';
 import {
   formatSkippedStagesSummary,
   parsePublicLookupCode,
@@ -351,30 +356,30 @@ export function PublicVerificationConsole({
   const authBanner = foundData ? getStageAuthenticityBanner(foundData) : null;
 
   return (
-    <div className="flex flex-col gap-6 text-stone-900">
+    <div className="flex flex-col gap-6 text-[var(--foreground)]">
       {/* Formulário manual + OCR opcional */}
-      <Card className="bg-stone-50/90">
+      <Card>
         <CardHeader>
-          <CardTitle>Consultar Origem do Certificado</CardTitle>
+          <CardTitle>Consultar origem do certificado</CardTitle>
           <CardDescription>
-            Digite os {activeCodeLength} dígitos carimbados na borda de 1 cm da pedra ou utilize a
+            Digite os {activeCodeLength} dígitos carimbados na borda de 1 cm da pedra ou use a
             câmera do celular sem necessidade de login.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleManualSubmit} className="space-y-3" noValidate>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="public-verify-code" className="text-sm font-bold text-stone-900">
+              <label htmlFor="public-verify-code" className="text-sm font-medium text-[var(--foreground)]">
                 Código numérico do certificado
               </label>
               <span
                 data-testid="manual-lookup-damm-status"
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                className={`rounded-[6px] border px-2.5 py-0.5 text-xs font-medium tabular-nums ${
                   dammValid
-                    ? 'border-emerald-400 bg-emerald-100 text-emerald-950'
+                    ? 'border-[#14533c]/25 bg-[var(--stone-emerald-tint)] text-[var(--stone-emerald-strong)]'
                     : hasExactLength
-                      ? 'border-red-400 bg-red-100 text-red-950'
-                      : 'border-stone-300 bg-white text-stone-700'
+                      ? 'border-red-700/25 bg-red-50/80 text-red-900'
+                      : 'border-[var(--stone-border)] bg-[var(--stone-elevated)] text-[var(--stone-secondary)]'
                 }`}
               >
                 {dammValid
@@ -394,27 +399,27 @@ export function PublicVerificationConsole({
                 placeholder="000-000-0000"
                 value={codeInput}
                 onChange={handleCodeChange}
-                className="min-h-12 flex-1 rounded-xl border-2 border-stone-300 bg-white px-4 font-mono text-xl font-extrabold tracking-wider text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-hidden"
+                className="min-h-12 flex-1 rounded-[10px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 font-mono text-xl font-medium tracking-[0.12em] tabular-nums text-[var(--foreground)] placeholder:text-[var(--stone-muted)]/60 transition-colors focus:border-[var(--stone-emerald)] focus:outline-hidden"
               />
               <Button type="submit" size="lg" disabled={isLoading}>
-                <Search className="h-4 w-4" aria-hidden="true" />
+                <Search className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 {isLoading ? 'Verificando...' : 'Verificar Origem'}
               </Button>
             </div>
           </form>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--stone-border)] pt-4">
             <button
               type="button"
               aria-expanded={isCameraOpen}
               onClick={() => setIsCameraOpen((prev) => !prev)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-stone-300 bg-white px-4 py-2 text-sm font-bold text-stone-900 transition hover:bg-stone-100 cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)] cursor-pointer"
             >
-              <Camera className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+              <Camera className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
               {isCameraOpen ? 'Ocultar leitura por câmera' : 'Ler carimbo 1 cm pela câmera'}
             </button>
-            <span className="text-xs text-stone-600">
-              Funciona no Safari, Chrome e navegador interno do WhatsApp.
+            <span className="text-xs text-[var(--stone-muted)]">
+              Compatível com Safari, Chrome e navegador do WhatsApp.
             </span>
           </div>
 
@@ -430,9 +435,9 @@ export function PublicVerificationConsole({
           {errorMessage ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900"
+              className="flex items-start gap-2.5 rounded-[10px] border border-red-700/25 bg-red-50/85 p-4 text-sm font-medium text-red-900"
             >
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
           ) : null}
@@ -440,22 +445,22 @@ export function PublicVerificationConsole({
       </Card>
 
       {foundData ? (
-        <div className="flex flex-col gap-5">
-          {/* 0. Aviso de sucesso imediato após reivindicação nesta sessão */}
+        <div className="flex flex-col gap-5 animate-fade-rise">
+          {/* 0. Confirmação imediata de reivindicação nesta sessão */}
           {justClaimedCode === foundData.certificate.certificate_code ? (
             <section
               data-testid="claim-success-banner"
-              className="rounded-2xl border-2 border-emerald-700 bg-emerald-50 p-5 text-emerald-950 shadow-sm"
+              className="rounded-[16px] border border-[#14533c]/30 bg-[var(--stone-emerald-tint)] p-5 text-[var(--stone-emerald-strong)] shadow-[0_1px_2px_rgba(31,27,22,0.05)]"
             >
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-800" aria-hidden="true" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
                 <div className="space-y-1">
-                  <h2 className="text-lg font-extrabold">
-                    Reivindicação confirmada com sucesso! Certificado travado contra clonagem.
+                  <h2 className="text-base font-medium">
+                    Reivindicação confirmada. Certificado travado contra clonagem
                   </h2>
-                  <p className="text-sm text-emerald-900">
+                  <p className="text-sm text-[var(--stone-emerald-strong)]/90">
                     Este código agora exibe alerta permanente de reutilização em qualquer nova
-                    consulta pública e já consta no Certificado de Origem em PDF.
+                    consulta pública e consta atualizado no Certificado de Origem em PDF.
                   </p>
                 </div>
               </div>
@@ -468,19 +473,19 @@ export function PublicVerificationConsole({
               role="alert"
               data-testid="already-claimed-warning-banner"
               aria-label="Alerta de certificado já reivindicado e possível clonagem"
-              className="rounded-2xl border-2 border-red-600 bg-red-50 p-5 text-red-950 shadow-sm"
+              className="rounded-[16px] border border-red-700/35 bg-red-50/90 p-5 text-red-950 shadow-[0_1px_2px_rgba(31,27,22,0.05)]"
             >
               <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
                 <div className="space-y-1.5">
-                  <h2 className="text-lg font-extrabold text-red-950">
+                  <h2 className="text-base font-medium text-red-950">
                     Certificado já reivindicado em{' '}
                     {formatBrtTimestamp(
                       foundData.claim_info.claimed_at ?? foundData.certificate.updated_at,
                     )}{' '}
                     — possível clonagem
                   </h2>
-                  <p className="text-sm font-medium text-red-900">
+                  <p className="text-sm leading-relaxed text-red-900">
                     Este código já teve a entrega final travada por um comprador anterior. Caso você
                     esteja adquirindo um lote novo com este mesmo número carimbado, recuse o
                     material e exija nova verificação de procedência.
@@ -495,39 +500,37 @@ export function PublicVerificationConsole({
             <section
               data-testid="retroactive-warnings-banner"
               aria-label="Alerta de Suspensão Retroativa"
-              className="rounded-2xl border-2 border-red-600 bg-red-50 p-5 text-red-950 shadow-sm"
+              className="rounded-[16px] border border-red-700/35 bg-red-50/90 p-5 text-red-950 shadow-[0_1px_2px_rgba(31,27,22,0.05)]"
             >
               <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
-                <div className="space-y-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex-1 space-y-3">
                   <div>
-                    <h2 className="text-lg font-extrabold text-red-950">
-                      Alerta de Suspensão Retroativa
+                    <h2 className="text-base font-medium text-red-950">
+                      Alerta de suspensão retroativa
                     </h2>
-                    <p className="mt-1 text-sm font-medium text-red-900">
+                    <p className="mt-1 text-sm text-red-900">
                       A Autoridade Certificadora emitiu aviso público para empresa vinculada à
-                      cadeia deste lote não entregue:
+                      cadeia deste lote ainda não entregue:
                     </p>
                   </div>
                   <ul className="space-y-2">
                     {foundData.retroactive_warnings.map((warning) => (
                       <li
                         key={warning.company_id}
-                        className="rounded-xl border border-red-300 bg-white p-3.5 text-sm"
+                        className="rounded-[10px] border border-red-700/20 bg-[var(--stone-surface)] p-3.5 text-sm"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-red-950">
+                          <span className="font-medium text-red-950">
                             {warning.trade_name} ({COMPANY_ROLE_LABELS[warning.role]})
                           </span>
-                          <span className="text-xs font-medium text-red-800">
-                            {warning.municipality}/{warning.state_uf} • Atualizado em{' '}
+                          <span className="text-xs text-red-800 tabular-nums">
+                            {warning.municipality}/{warning.state_uf} · Atualizado em{' '}
                             {formatBrtTimestamp(warning.updated_at)}
                           </span>
                         </div>
                         {warning.warning_note ? (
-                          <p className="mt-1.5 font-semibold text-red-900">
-                            {warning.warning_note}
-                          </p>
+                          <p className="mt-1.5 text-sm text-red-900">{warning.warning_note}</p>
                         ) : null}
                       </li>
                     ))}
@@ -537,49 +540,63 @@ export function PublicVerificationConsole({
             </section>
           ) : null}
 
-          {/* 2. Status de Autenticidade e Custódia Atual */}
+          {/* 2. Status de Autenticidade e Carimbo Físico (Momento Principal) */}
           {authBanner ? (
             <section
               data-testid="authenticity-status-card"
               aria-label="Status de autenticidade e custódia"
-              className={`rounded-2xl border-2 p-5 shadow-sm ${
+              className={`rounded-[16px] border p-5 shadow-[0_1px_2px_rgba(31,27,22,0.05)] sm:p-6 ${
                 authBanner.tone === 'red'
-                  ? 'border-red-500 bg-red-50 text-red-950'
+                  ? 'border-red-700/30 bg-red-50/70 text-red-950'
                   : authBanner.tone === 'amber'
-                    ? 'border-amber-400 bg-amber-50 text-amber-950'
-                    : 'border-emerald-700/40 bg-emerald-50 text-emerald-950'
+                    ? 'border-amber-700/25 bg-amber-50/70 text-amber-950'
+                    : 'border-[#14533c]/25 bg-[var(--stone-surface)] text-[var(--foreground)]'
               }`}
             >
-              <div className="flex items-start gap-3">
-                {authBanner.tone === 'emerald' ? (
-                  <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-800" aria-hidden="true" />
-                ) : authBanner.tone === 'amber' ? (
-                  <Truck className="mt-0.5 h-6 w-6 shrink-0 text-amber-800" aria-hidden="true" />
-                ) : (
-                  <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
-                )}
-                <div className="flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={authBanner.tone === 'emerald' ? 'approved' : authBanner.tone === 'amber' ? 'pending' : 'rejected'}>
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    {authBanner.tone === 'emerald' ? (
+                      <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+                    ) : authBanner.tone === 'amber' ? (
+                      <Truck className="h-5 w-5 shrink-0 text-[var(--status-amber)]" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    <Badge
+                      variant={
+                        authBanner.tone === 'emerald'
+                          ? 'approved'
+                          : authBanner.tone === 'amber'
+                            ? 'pending'
+                            : 'rejected'
+                      }
+                    >
                       {CERTIFICATE_STATUS_LABELS[foundData.certificate.status]}
                     </Badge>
-                    <span className="font-mono text-sm font-extrabold">
-                      Código {formatCertificateCode(foundData.certificate.certificate_code)}
-                    </span>
                   </div>
-                  <h2 className="text-lg font-extrabold">{authBanner.title}</h2>
-                  <p className="text-sm leading-relaxed">{authBanner.description}</p>
-                  <div className="pt-2">
-                    <a
-                      data-testid="download-origin-pdf-link"
-                      href={`/api/public/certificate-pdf/${foundData.certificate.certificate_code}`}
-                      download={`certificado-origem-${foundData.certificate.certificate_code}.pdf`}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-stone-900/15 bg-white px-4 py-2 text-xs font-extrabold text-stone-900 shadow-xs transition hover:bg-stone-100"
-                    >
-                      <FileDown className="h-4 w-4 text-emerald-800" aria-hidden="true" />
-                      Baixar Certificado de Origem (PDF)
-                    </a>
-                  </div>
+
+                  <a
+                    data-testid="download-origin-pdf-link"
+                    href={`/api/public/certificate-pdf/${foundData.certificate.certificate_code}`}
+                    download={`certificado-origem-${foundData.certificate.certificate_code}.pdf`}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
+                  >
+                    <FileDown className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+                    Baixar Certificado de Origem (PDF)
+                  </a>
+                </div>
+
+                <StoneEdgeStamp
+                  code={foundData.certificate.certificate_code}
+                  label={`Código ${formatCertificateCode(foundData.certificate.certificate_code)}`}
+                />
+
+                <div className="space-y-1">
+                  <h2 className="text-lg font-medium">{authBanner.title}</h2>
+                  <p className="text-sm leading-relaxed text-[var(--stone-secondary)]">
+                    {authBanner.description}
+                  </p>
                 </div>
               </div>
             </section>
@@ -587,16 +604,22 @@ export function PublicVerificationConsole({
 
           {/* 2b. Reivindicação de Entrega pelo Consumidor Final (CLAIM-02) */}
           {foundData.certificate.status === 'ready_for_claim' ? (
-            <Card data-testid="consumer-claim-card" className="border-emerald-700/40 bg-emerald-50/40">
+            <Card
+              data-testid="consumer-claim-card"
+              className="border-[#14533c]/30 bg-[var(--stone-emerald-tint)]/55"
+            >
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-emerald-950">
-                  <Lock className="h-5 w-5 text-emerald-800" aria-hidden="true" />
-                  Reivindicar Entrega e Travar Certificado (Consumidor Final)
+                <CardTitle className="flex items-center gap-2 text-[var(--stone-emerald-strong)]">
+                  <Lock className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+                  Reivindicar entrega e travar certificado
                 </CardTitle>
                 <CardDescription>
                   Lote liberado pelo fornecedor em{' '}
-                  {formatBrtTimestamp(foundData.claim_info.claim_ready_at)}. Digite o PIN único de
-                  6 dígitos fornecido na compra para registrar o bloqueio definitivo contra clonagem.
+                  <span className="tabular-nums">
+                    {formatBrtTimestamp(foundData.claim_info.claim_ready_at)}
+                  </span>
+                  . Digite o PIN único de 6 dígitos fornecido na compra para registrar o bloqueio
+                  definitivo contra clonagem.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -604,7 +627,7 @@ export function PublicVerificationConsole({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="consumer-claim-pin"
-                      className="block text-sm font-bold text-stone-900"
+                      className="block text-sm font-medium text-[var(--foreground)]"
                     >
                       PIN de Entrega (6 dígitos)
                     </label>
@@ -620,7 +643,7 @@ export function PublicVerificationConsole({
                         setClaimPin(normalizeDeliveryPin(e.target.value));
                         setClaimError(null);
                       }}
-                      className="min-h-12 w-full max-w-xs rounded-xl border-2 border-stone-300 bg-white px-4 font-mono text-2xl font-extrabold tracking-[0.25em] text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-hidden"
+                      className="min-h-12 w-full max-w-xs rounded-[10px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 font-mono text-2xl font-medium tracking-[0.25em] tabular-nums text-[var(--foreground)] placeholder:text-[var(--stone-muted)]/60 focus:border-[var(--stone-emerald)] focus:outline-hidden"
                     />
                   </div>
 
@@ -637,7 +660,7 @@ export function PublicVerificationConsole({
                       />
                     </div>
                   ) : (
-                    <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-800">
+                    <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--foreground)]">
                       <input
                         type="checkbox"
                         checked={turnstileToken === LOCAL_TURNSTILE_BYPASS_TOKEN}
@@ -647,7 +670,7 @@ export function PublicVerificationConsole({
                           );
                           setClaimError(null);
                         }}
-                        className="h-4 w-4 accent-emerald-700"
+                        className="h-4 w-4 accent-[var(--stone-emerald)]"
                       />
                       <span>Confirmar verificação antibot Turnstile</span>
                     </label>
@@ -657,16 +680,16 @@ export function PublicVerificationConsole({
                     <div
                       role="alert"
                       data-testid="claim-error-alert"
-                      className="flex items-start gap-2 rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-sm font-semibold text-red-900"
+                      className="flex items-start gap-2 rounded-[10px] border border-red-700/25 bg-red-50/85 p-3.5 text-sm font-medium text-red-900"
                     >
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-red)]" strokeWidth={1.5} aria-hidden="true" />
                       <span>{claimError}</span>
                     </div>
                   ) : null}
 
                   <div>
                     <Button type="submit" size="lg" disabled={isClaimSubmitting}>
-                      <KeyRound className="h-4 w-4" aria-hidden="true" />
+                      <KeyRound className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                       {isClaimSubmitting
                         ? 'Registrando reivindicação...'
                         : 'Confirmar Entrega e Travar Certificado'}
@@ -681,70 +704,70 @@ export function PublicVerificationConsole({
           <Card data-testid="lineage-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <GitBranch className="h-5 w-5 text-emerald-800" aria-hidden="true" />
-                Origem na Jazida e Linhagem de Blocos
+                <GitBranch className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+                Origem na jazida e linhagem de blocos
               </CardTitle>
               <CardDescription>
-                Rastreamento até o bloco bruto certificado na Mineradora de São Thomé.
+                Rastreamento até o bloco bruto certificado na mineradora de São Thomé.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wide text-stone-600">
-                    Mineradora de Origem
+                <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+                  <p className="text-xs font-medium text-[var(--stone-muted)]">
+                    Mineradora de origem
                   </p>
-                  <p className="mt-1 text-base font-extrabold text-stone-900">
+                  <p className="mt-1 text-base font-medium text-[var(--foreground)]">
                     {foundData.origin_company.trade_name}
                   </p>
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-stone-700">
-                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--stone-secondary)]">
+                    <MapPin className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                     {foundData.origin_company.municipality}/{foundData.origin_company.state_uf}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-                  <p className="text-xs font-bold uppercase tracking-wide text-stone-600">
-                    Custodiante Atual
+                <div className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4">
+                  <p className="text-xs font-medium text-[var(--stone-muted)]">
+                    Custodiante atual
                   </p>
-                  <p className="mt-1 text-base font-extrabold text-stone-900">
+                  <p className="mt-1 text-base font-medium text-[var(--foreground)]">
                     {foundData.current_custodian.trade_name}
                   </p>
-                  <p className="mt-0.5 text-xs text-stone-700">
-                    Etapa: {CHAIN_STAGE_LABELS[foundData.certificate.current_stage]} •{' '}
+                  <p className="mt-0.5 text-xs text-[var(--stone-secondary)]">
+                    Etapa: {CHAIN_STAGE_LABELS[foundData.certificate.current_stage]} ·{' '}
                     {foundData.current_custodian.municipality}/
                     {foundData.current_custodian.state_uf}
                   </p>
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-white p-3.5 text-sm sm:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-3 rounded-[12px] border border-[var(--stone-border)] bg-[var(--stone-surface)] p-4 text-sm sm:grid-cols-4">
                 <div>
-                  <dt className="text-xs font-semibold text-stone-500">Variedade</dt>
-                  <dd className="font-bold text-stone-900">
+                  <dt className="text-xs text-[var(--stone-muted)]">Variedade</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--foreground)]">
                     {foundData.certificate.stone_variety}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-semibold text-stone-500">Peso do lote</dt>
-                  <dd className="font-bold text-stone-900">
+                  <dt className="text-xs text-[var(--stone-muted)]">Peso do lote</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums text-[var(--foreground)]">
                     {foundData.certificate.initial_weight_kg.toLocaleString('pt-BR')} kg
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-semibold text-stone-500">Área / Espessura</dt>
-                  <dd className="font-bold text-stone-900">
+                  <dt className="text-xs text-[var(--stone-muted)]">Área / espessura</dt>
+                  <dd className="mt-0.5 font-medium tabular-nums text-[var(--foreground)]">
                     {foundData.certificate.area_m2 !== null
                       ? `${foundData.certificate.area_m2.toLocaleString('pt-BR')} m²`
                       : 'Irregular / Caco'}
                     {foundData.certificate.thickness_mm !== null
-                      ? ` • ${foundData.certificate.thickness_mm} mm`
+                      ? ` · ${foundData.certificate.thickness_mm} mm`
                       : ''}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-semibold text-stone-500">Lote na jazida</dt>
-                  <dd className="font-bold text-stone-900">
+                  <dt className="text-xs text-[var(--stone-muted)]">Lote na jazida</dt>
+                  <dd className="mt-0.5 font-medium text-[var(--foreground)]">
                     {foundData.certificate.quarry_lot_ref ?? '—'}
                   </dd>
                 </div>
@@ -752,24 +775,24 @@ export function PublicVerificationConsole({
 
               {foundData.ancestors.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-stone-600">
-                    Cadeia de desdobramento (Bloco de origem até este lote)
+                  <p className="text-xs font-medium text-[var(--stone-muted)]">
+                    Cadeia de desdobramento (bloco de origem até este lote)
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     {foundData.ancestors.map((ancestor) => (
                       <Link
                         key={ancestor.id}
                         href={`/verificar/${ancestor.certificate_code}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 font-mono text-xs font-bold text-stone-900 hover:bg-stone-100"
+                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--background)] px-3 py-1.5 font-mono text-xs font-medium tabular-nums text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
                         <span>
                           {ancestor.depth === 0 ? 'Bloco de origem' : `Nível ${ancestor.depth}`}:{' '}
                           {formatCertificateCode(ancestor.certificate_code)}
                         </span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRight className="h-3.5 w-3.5 text-[var(--stone-muted)]" strokeWidth={1.5} aria-hidden="true" />
                       </Link>
                     ))}
-                    <span className="rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-950">
+                    <span className="rounded-[8px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)] px-3 py-1.5 font-mono text-xs font-medium tabular-nums text-[var(--stone-emerald-strong)]">
                       Lote atual (Nível {foundData.certificate.depth}):{' '}
                       {formatCertificateCode(foundData.certificate.certificate_code)}
                     </span>
@@ -779,7 +802,7 @@ export function PublicVerificationConsole({
 
               {foundData.direct_children.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wide text-stone-600">
+                  <p className="text-xs font-medium text-[var(--stone-muted)]">
                     Lotes filhos gerados ({foundData.direct_children_count})
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -787,9 +810,9 @@ export function PublicVerificationConsole({
                       <Link
                         key={child.id}
                         href={`/verificar/${child.certificate_code}`}
-                        className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-stone-900 hover:bg-stone-100"
+                        className="rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3 py-1.5 font-mono text-xs font-medium tabular-nums text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
                       >
-                        {formatCertificateCode(child.certificate_code)} • {child.stone_variety} (
+                        {formatCertificateCode(child.certificate_code)} · {child.stone_variety} (
                         {child.initial_weight_kg} kg)
                       </Link>
                     ))}
@@ -803,8 +826,8 @@ export function PublicVerificationConsole({
           <Card data-testid="custody-timeline">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5 text-emerald-800" aria-hidden="true" />
-                Linha do Tempo Custodial Verificada
+                <Clock className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
+                Linha do tempo custodial verificada
               </CardTitle>
               <CardDescription>
                 Histórico imutável em horário de Brasília (America/Sao_Paulo).
@@ -812,23 +835,23 @@ export function PublicVerificationConsole({
             </CardHeader>
             <CardContent className="space-y-4">
               {skippedSummary ? (
-                <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-sm text-emerald-950">
-                  <p className="inline-flex items-center gap-1.5 font-extrabold">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+                <div className="rounded-[12px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)] p-3.5 text-sm text-[var(--stone-emerald-strong)]">
+                  <p className="inline-flex items-center gap-1.5 font-medium">
+                    <CheckCircle2 className="h-4 w-4 text-[var(--stone-emerald)]" strokeWidth={1.5} aria-hidden="true" />
                     {skippedSummary.badge}
                   </p>
-                  <p className="mt-1 text-xs font-semibold text-emerald-900">
+                  <p className="mt-1 text-xs text-[var(--stone-emerald-strong)]/85">
                     {skippedSummary.detail}
                   </p>
                 </div>
               ) : null}
 
               {foundData.timeline.length === 0 ? (
-                <p className="text-sm text-stone-600">
+                <p className="text-sm text-[var(--stone-muted)]">
                   Nenhum evento custodial adicional registrado para este lote.
                 </p>
               ) : (
-                <ol className="space-y-3">
+                <ol className="space-y-2.5">
                   {foundData.timeline.map((event) => {
                     const eventLabel =
                       CERTIFICATE_EVENT_LABELS[event.event_type] ?? event.event_type;
@@ -840,27 +863,27 @@ export function PublicVerificationConsole({
                     return (
                       <li
                         key={event.id}
-                        className="rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-sm"
+                        className="rounded-[12px] border border-[var(--stone-border)] bg-[var(--background)]/75 p-4 text-sm"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-bold text-stone-900">{eventLabel}</span>
-                          <span className="text-xs font-semibold text-stone-600">
+                          <span className="font-medium text-[var(--foreground)]">{eventLabel}</span>
+                          <span className="font-mono text-xs tabular-nums text-[var(--stone-muted)]">
                             {formatBrtTimestamp(event.created_at)}
                           </span>
                         </div>
 
-                        <p className="mt-1 text-xs text-stone-700">
+                        <p className="mt-1 text-xs text-[var(--stone-secondary)]">
                           Certificado{' '}
-                          <span className="font-mono font-bold">
+                          <span className="font-mono font-medium text-[var(--foreground)]">
                             {formatCertificateCode(event.certificate_code)}
                           </span>
                           {event.actor_company
-                            ? ` • Empresa: ${event.actor_company.trade_name} (${COMPANY_ROLE_LABELS[event.actor_company.role]})`
+                            ? ` · Empresa: ${event.actor_company.trade_name} (${COMPANY_ROLE_LABELS[event.actor_company.role]})`
                             : ''}
                         </p>
 
                         {event.from_company && event.to_company ? (
-                          <p className="mt-1 text-xs font-medium text-stone-800">
+                          <p className="mt-1 text-xs font-medium text-[var(--foreground)]">
                             {event.from_company.trade_name} ({CHAIN_STAGE_LABELS[event.from_stage ?? 'beneficiamento']})
                             {' → '}
                             {event.to_company.trade_name} ({CHAIN_STAGE_LABELS[event.to_stage ?? 'loja']})
@@ -868,7 +891,7 @@ export function PublicVerificationConsole({
                         ) : null}
 
                         {stepSkipSummary ? (
-                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-950">
+                          <p className="mt-2 inline-flex items-center gap-1.5 rounded-[6px] border border-[#14533c]/20 bg-[var(--stone-emerald-tint)] px-2.5 py-1 text-xs font-medium text-[var(--stone-emerald-strong)]">
                             {stepSkipSummary.badge}
                           </p>
                         ) : null}

@@ -113,7 +113,7 @@ export default async function DesdobrarBlocosPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div className="print-hidden space-y-4">
         <nav
           aria-label="Navegação operacional"
@@ -121,18 +121,18 @@ export default async function DesdobrarBlocosPage() {
         >
           <Link
             href="/painel"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-border)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--stone-elevated)]"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 text-[var(--stone-secondary)]" strokeWidth={1.5} aria-hidden="true" />
             Painel da Empresa
           </Link>
 
           <Link
             href="/painel/transferir"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-emerald)]/40 bg-emerald-50 px-4 py-2 text-sm font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-100"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[#14533c]/25 bg-[var(--stone-emerald-tint)] px-4 py-2 text-sm font-medium text-[var(--stone-emerald-strong)] transition-colors hover:bg-[#dfece5]"
           >
             Transferências e Recebimentos
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </nav>
 
@@ -140,13 +140,13 @@ export default async function DesdobrarBlocosPage() {
           <CardContent className="flex flex-wrap items-center justify-between gap-4 py-5">
             <div className="space-y-1.5">
               <Badge variant="approved">
-                <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-                Beneficiamento Credenciado
+                <Scissors className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                Beneficiamento credenciado
               </Badge>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
-                Desdobramento de Blocos e Balanço de Massa
+              <h1 className="text-2xl font-medium tracking-tight text-[var(--foreground)]">
+                Desdobramento de blocos e balanço de massa
               </h1>
-              <p className="text-sm text-[var(--stone-muted)]">
+              <p className="text-sm text-[var(--stone-secondary)]">
                 Divida blocos recebidos da Mineradora (ou sub-lotes até profundidade 10) em
                 certificados filhos rastreáveis sob conservação de peso e rendimento físico.
               </p>

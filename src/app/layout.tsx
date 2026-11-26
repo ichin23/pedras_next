@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource-variable/jetbrains-mono';
 import { Toaster } from 'sonner';
 import { SiteHeader } from '@/components/ui/primitives';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Rastreamento Pedras de São Thomé',
-  description: 'Certificação de origem e rastreabilidade da cadeia produtiva',
+  title: 'Pedras de São Thomé — Origem e Rastreabilidade',
+  description:
+    'Certificação de origem da jazida e rastreabilidade da cadeia produtiva das Pedras de São Thomé',
 };
 
 export default function RootLayout({
@@ -15,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR">
-      <body className="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased">
+      <body className="min-h-screen bg-[var(--background)] font-sans text-[var(--foreground)] antialiased">
         <SiteHeader />
         {children}
         <Toaster richColors position="top-right" />

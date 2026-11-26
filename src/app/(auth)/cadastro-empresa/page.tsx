@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
-  Building2,
   CheckCircle2,
   ShieldAlert,
   ShieldCheck,
@@ -142,13 +141,10 @@ export default function CadastroEmpresaPage() {
     <main className="mx-auto flex min-h-[calc(100vh-4.5rem)] w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Card>
         <CardHeader>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Badge variant="pending">
-              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Credenciamento da Cadeia
-            </Badge>
-          </div>
-          <CardTitle className="text-2xl">Solicitar Credenciamento de Empresa</CardTitle>
+          <p className="text-xs font-medium text-[var(--stone-muted)]">
+            Credenciamento da cadeia
+          </p>
+          <CardTitle className="mt-1 text-2xl">Solicitar Credenciamento de Empresa</CardTitle>
           <CardDescription>
             Preencha os dados da sua empresa e escolha o papel desejado na cadeia produtiva das
             Pedras de São Thomé.
@@ -158,13 +154,14 @@ export default function CadastroEmpresaPage() {
         <CardContent className="space-y-5">
           <div
             role="note"
-            className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            className="flex items-start gap-3 rounded-[10px] border border-amber-700/20 bg-amber-50/75 p-4 text-sm text-amber-950"
           >
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-amber)]" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-amber)]" strokeWidth={1.5} aria-hidden="true" />
             <p>
-              <strong>Atenção:</strong> após o envio, sua empresa permanece com status{' '}
-              <strong>Aguardando aprovação</strong> e todas as operações na cadeia continuam
-              bloqueadas até a análise da Autoridade Certificadora Central.
+              <strong className="font-medium">Atenção:</strong> após o envio, sua empresa permanece
+              com status <strong className="font-medium">Aguardando aprovação</strong> e todas as
+              operações na cadeia continuam bloqueadas até a análise da Autoridade Certificadora
+              Central.
             </p>
           </div>
 
