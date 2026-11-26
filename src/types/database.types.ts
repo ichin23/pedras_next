@@ -400,6 +400,110 @@ export type Database = {
           },
         ];
       };
+      stone_yield_params: {
+        Row: {
+          code: string;
+          description: string;
+          min_density_kg_m3: number;
+          nominal_density_kg_m3: number;
+          max_density_kg_m3: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          code: string;
+          description: string;
+          min_density_kg_m3: number;
+          nominal_density_kg_m3: number;
+          max_density_kg_m3: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          description?: string;
+          min_density_kg_m3?: number;
+          nominal_density_kg_m3?: number;
+          max_density_kg_m3?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      certificate_splits: {
+        Row: {
+          id: string;
+          split_batch_id: string;
+          parent_certificate_id: string;
+          child_certificate_id: string;
+          root_id: string;
+          actor_company_id: string;
+          actor_user_id: string;
+          allocated_weight_kg: number;
+          batch_waste_weight_kg: number;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          split_batch_id: string;
+          parent_certificate_id: string;
+          child_certificate_id: string;
+          root_id: string;
+          actor_company_id: string;
+          actor_user_id: string;
+          allocated_weight_kg: number;
+          batch_waste_weight_kg?: number;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          split_batch_id?: string;
+          parent_certificate_id?: string;
+          child_certificate_id?: string;
+          root_id?: string;
+          actor_company_id?: string;
+          actor_user_id?: string;
+          allocated_weight_kg?: number;
+          batch_waste_weight_kg?: number;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'certificate_splits_parent_certificate_id_fkey';
+            columns: ['parent_certificate_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificate_splits_child_certificate_id_fkey';
+            columns: ['child_certificate_id'];
+            isOneToOne: true;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificate_splits_root_id_fkey';
+            columns: ['root_id'];
+            isOneToOne: false;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'certificate_splits_actor_company_id_fkey';
+            columns: ['actor_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       chain_events: {
         Row: {
           id: number;
@@ -567,6 +671,31 @@ export type Database = {
           p_transfer_id: string;
           p_reason: string;
           p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      split_certificate: {
+        Args: {
+          p_parent_certificate_id: string;
+          p_children: Json;
+          p_declared_waste_kg?: number;
+          p_notes?: string | null;
+          p_idempotency_key?: string | null;
+          p_code_length?: number;
+        };
+        Returns: Json;
+      };
+      close_certificate_remainder: {
+        Args: {
+          p_parent_certificate_id: string;
+          p_reason: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      get_certificate_lineage: {
+        Args: {
+          p_certificate_id: string;
         };
         Returns: Json;
       };

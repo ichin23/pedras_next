@@ -31,6 +31,9 @@ export const CHAIN_STAGE_LABELS: Record<ChainStage, string> = {
 
 export const CERTIFICATE_EVENT_LABELS: Record<string, string> = {
   certificate_minted: 'Bloco emitido na jazida',
+  certificate_split: 'Bloco desdobrado em lotes filhos',
+  certificate_split_child_minted: 'Lote filho emitido por desdobramento',
+  certificate_remainder_closed: 'Saldo residual encerrado como perda',
   transfer_initiated: 'Transferência iniciada',
   transfer_cancelled: 'Transferência cancelada',
   transfer_confirmed: 'Recebimento confirmado',

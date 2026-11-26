@@ -182,6 +182,27 @@ export async function requireApprovedCompany(
   };
 }
 
+export async function requireApprovedCompanyRole(
+  allowedRoles: readonly CompanyRole[],
+  options: AuthGuardOptions = {},
+): Promise<AuthenticatedContext & { company: AuthenticatedCompany }> {
+  const { redirectOnDenied = true } = options;
+  const context = await requireApprovedCompany({ redirectOnDenied });
+
+  if (!allowedRoles.includes(context.company.role)) {
+    if (redirectOnDenied) {
+      redirect('/painel');
+    }
+    throw new AuthGuardError(
+      'FORBIDDEN',
+      'Papel da empresa não autorizado para esta operação.',
+      403,
+    );
+  }
+
+  return context;
+}
+
 export async function requirePlatformAdmin(
   options: AuthGuardOptions = {},
 ): Promise<AuthenticatedContext> {

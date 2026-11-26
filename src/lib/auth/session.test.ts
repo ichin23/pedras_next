@@ -22,6 +22,7 @@ import {
   AuthGuardError,
   getAuthenticatedContext,
   requireApprovedCompany,
+  requireApprovedCompanyRole,
   requireAuthenticatedContext,
   requirePlatformAdmin,
 } from './session';
@@ -305,5 +306,58 @@ describe('Server Auth DAL (src/lib/auth/session.ts)', () => {
       code: 'UNAUTHENTICATED',
       status: 401,
     });
+  });
+
+  it('enforces allowedRoles in requireApprovedCompanyRole() with FORBIDDEN 403 or /painel redirect', async () => {
+    setupMockSupabase({
+      user: makeFakeUser({ email: 'serraria@pedrasaothome.local' }),
+      adminRow: null,
+      memberRow: {
+        company_id: '10000000-0000-4000-8000-000000000003',
+        member_role: 'owner',
+        is_active: true,
+        companies: makeCompanyRow('approved', {
+          id: '10000000-0000-4000-8000-000000000003',
+          role: 'beneficiamento',
+          desired_role: 'beneficiamento',
+        }),
+      },
+    });
+
+    const allowed = await requireApprovedCompanyRole(['beneficiamento'], {
+      redirectOnDenied: false,
+    });
+    expect(allowed.company.role).toBe('beneficiamento');
+    expect(mockRedirect).not.toHaveBeenCalled();
+
+    for (const disallowedRole of ['mineradora', 'loja'] as const) {
+      vi.clearAllMocks();
+      setupMockSupabase({
+        user: makeFakeUser(),
+        adminRow: null,
+        memberRow: {
+          company_id: '10000000-0000-4000-8000-000000000002',
+          member_role: 'owner',
+          is_active: true,
+          companies: makeCompanyRow('approved', {
+            role: disallowedRole,
+            desired_role: disallowedRole,
+          }),
+        },
+      });
+
+      await expect(
+        requireApprovedCompanyRole(['beneficiamento'], { redirectOnDenied: false }),
+      ).rejects.toMatchObject({
+        name: 'AuthGuardError',
+        code: 'FORBIDDEN',
+        status: 403,
+      });
+
+      await expect(requireApprovedCompanyRole(['beneficiamento'])).rejects.toThrow(
+        'NEXT_REDIRECT:/painel',
+      );
+      expect(mockRedirect).toHaveBeenCalledWith('/painel');
+    }
   });
 });
