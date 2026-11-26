@@ -119,6 +119,9 @@ const PARENT_BLOCK_RAW: SplitCertificateRow = {
   notes: null,
   evidence_photo_path: null,
   claim_token_hash: null,
+  claim_ready_at: null,
+  claim_ready_by: null,
+  claim_ready_company_id: null,
   created_at: '2026-11-25T14:00:00Z',
   updated_at: '2026-11-25T14:00:00Z',
 };

@@ -32,10 +32,14 @@ vi.mock('@upstash/redis', () => ({
 }));
 
 import {
+  PUBLIC_CLAIM_LIMIT,
   PUBLIC_LOOKUP_LIMIT,
   PUBLIC_OCR_LIMIT,
+  PUBLIC_PDF_LIMIT,
+  checkPublicClaimRateLimit,
   checkPublicLookupRateLimit,
   checkPublicOcrRateLimit,
+  checkPublicPdfRateLimit,
   extractClientIp,
   resetInMemoryRateLimitForTest,
 } from './rate-limit';
@@ -134,5 +138,23 @@ describe('sliding-window rate limiting', () => {
     expect(result.allowed).toBe(false);
     expect(result.source).toBe('upstash');
     expect(result.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+  });
+
+  it('enforces 10/1m public_claim and 30/1m public_pdf sliding-window buckets', async () => {
+    for (let i = 0; i < PUBLIC_CLAIM_LIMIT; i += 1) {
+      const claimRes = await checkPublicClaimRateLimit('203.0.113.55', {});
+      expect(claimRes.allowed).toBe(true);
+    }
+    const claimBlocked = await checkPublicClaimRateLimit('203.0.113.55', {});
+    expect(claimBlocked.allowed).toBe(false);
+    expect(claimBlocked.limit).toBe(10);
+
+    for (let i = 0; i < PUBLIC_PDF_LIMIT; i += 1) {
+      const pdfRes = await checkPublicPdfRateLimit('203.0.113.56', {});
+      expect(pdfRes.allowed).toBe(true);
+    }
+    const pdfBlocked = await checkPublicPdfRateLimit('203.0.113.56', {});
+    expect(pdfBlocked.allowed).toBe(false);
+    expect(pdfBlocked.limit).toBe(30);
   });
 });

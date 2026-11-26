@@ -205,6 +205,9 @@ export type Database = {
           notes: string | null;
           evidence_photo_path: string | null;
           claim_token_hash: string | null;
+          claim_ready_at: string | null;
+          claim_ready_by: string | null;
+          claim_ready_company_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -231,6 +234,9 @@ export type Database = {
           notes?: string | null;
           evidence_photo_path?: string | null;
           claim_token_hash?: string | null;
+          claim_ready_at?: string | null;
+          claim_ready_by?: string | null;
+          claim_ready_company_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -257,6 +263,9 @@ export type Database = {
           notes?: string | null;
           evidence_photo_path?: string | null;
           claim_token_hash?: string | null;
+          claim_ready_at?: string | null;
+          claim_ready_by?: string | null;
+          claim_ready_company_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -598,6 +607,51 @@ export type Database = {
           },
         ];
       };
+      consumer_claims: {
+        Row: {
+          id: string;
+          certificate_id: string;
+          seller_company_id: string;
+          seller_stage: ChainStage;
+          claimed_at: string;
+          claim_source: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          certificate_id: string;
+          seller_company_id: string;
+          seller_stage: ChainStage;
+          claimed_at?: string;
+          claim_source?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          certificate_id?: string;
+          seller_company_id?: string;
+          seller_stage?: ChainStage;
+          claimed_at?: string;
+          claim_source?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'consumer_claims_certificate_id_fkey';
+            columns: ['certificate_id'];
+            isOneToOne: true;
+            referencedRelation: 'certificates';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'consumer_claims_seller_company_id_fkey';
+            columns: ['seller_company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -763,6 +817,27 @@ export type Database = {
       lookup_certificate_public: {
         Args: {
           p_code: string;
+        };
+        Returns: Json;
+      };
+      mark_ready_for_claim: {
+        Args: {
+          p_certificate_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      cancel_ready_for_claim: {
+        Args: {
+          p_certificate_id: string;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      claim_certificate_public: {
+        Args: {
+          p_code: string;
+          p_pin: string;
         };
         Returns: Json;
       };

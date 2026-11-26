@@ -181,6 +181,13 @@ function buildFoundPayload(
     skipped_stages: ['importadora', 'distribuidora'],
     is_direct_domestic_sale: true,
     retroactive_warnings: [],
+    claim_info: {
+      is_claimed: false,
+      is_ready_for_claim: false,
+      claim_ready_at: null,
+      claimed_at: null,
+      seller_company: null,
+    },
     ...overrides,
   };
 }

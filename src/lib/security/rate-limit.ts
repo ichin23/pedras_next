@@ -4,10 +4,16 @@ import { Redis } from '@upstash/redis';
 
 export const PUBLIC_LOOKUP_LIMIT = 30;
 export const PUBLIC_OCR_LIMIT = 10;
+export const PUBLIC_CLAIM_LIMIT = 10;
+export const PUBLIC_PDF_LIMIT = 30;
 const WINDOW_MS = 60_000;
 const MAX_IN_MEMORY_KEYS = 5_000;
 
-export type RateLimitBucket = 'public_lookup' | 'public_ocr';
+export type RateLimitBucket =
+  | 'public_lookup'
+  | 'public_ocr'
+  | 'public_claim'
+  | 'public_pdf';
 
 export interface RateLimitDecision {
   allowed: boolean;
@@ -196,4 +202,24 @@ export function checkPublicOcrRateLimit(
   env: RateLimitEnv = process.env,
 ): Promise<RateLimitDecision> {
   return checkSlidingWindow('public_ocr', identifier, PUBLIC_OCR_LIMIT, env);
+}
+
+/**
+ * Sliding-window IP rate limit (10 req/min) for public consumer delivery claims.
+ */
+export function checkPublicClaimRateLimit(
+  identifier: string,
+  env: RateLimitEnv = process.env,
+): Promise<RateLimitDecision> {
+  return checkSlidingWindow('public_claim', identifier, PUBLIC_CLAIM_LIMIT, env);
+}
+
+/**
+ * Sliding-window IP rate limit (30 req/min) for public PDF certificate downloads.
+ */
+export function checkPublicPdfRateLimit(
+  identifier: string,
+  env: RateLimitEnv = process.env,
+): Promise<RateLimitDecision> {
+  return checkSlidingWindow('public_pdf', identifier, PUBLIC_PDF_LIMIT, env);
 }

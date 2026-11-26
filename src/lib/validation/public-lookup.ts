@@ -86,6 +86,14 @@ export interface PublicRetroactiveWarning {
   updated_at: string | null;
 }
 
+export interface PublicClaimInfo {
+  is_claimed: boolean;
+  is_ready_for_claim: boolean;
+  claim_ready_at: string | null;
+  claimed_at: string | null;
+  seller_company: PublicCompanyNode | null;
+}
+
 export interface PublicLookupFoundData {
   found: true;
   certificate: PublicCertificateSummary;
@@ -101,6 +109,7 @@ export interface PublicLookupFoundData {
   skipped_stages: ChainStage[];
   is_direct_domestic_sale: boolean;
   retroactive_warnings: PublicRetroactiveWarning[];
+  claim_info: PublicClaimInfo;
 }
 
 export interface PublicLookupNotFoundData {
@@ -323,6 +332,38 @@ function normalizeWarnings(raw: unknown): PublicRetroactiveWarning[] {
     }));
 }
 
+function normalizeClaimInfo(
+  raw: unknown,
+  certificate: PublicCertificateSummary,
+): PublicClaimInfo {
+  if (!isRecord(raw)) {
+    return {
+      is_claimed: certificate.status === 'claimed',
+      is_ready_for_claim: certificate.status === 'ready_for_claim',
+      claim_ready_at: null,
+      claimed_at: certificate.status === 'claimed' ? certificate.updated_at : null,
+      seller_company: null,
+    };
+  }
+
+  return {
+    is_claimed:
+      typeof raw.is_claimed === 'boolean' ? raw.is_claimed : certificate.status === 'claimed',
+    is_ready_for_claim:
+      typeof raw.is_ready_for_claim === 'boolean'
+        ? raw.is_ready_for_claim
+        : certificate.status === 'ready_for_claim',
+    claim_ready_at: typeof raw.claim_ready_at === 'string' ? raw.claim_ready_at : null,
+    claimed_at:
+      typeof raw.claimed_at === 'string'
+        ? raw.claimed_at
+        : certificate.status === 'claimed'
+          ? certificate.updated_at
+          : null,
+    seller_company: normalizeCompanyNode(raw.seller_company),
+  };
+}
+
 /**
  * Normalizes and validates the JSONB payload returned by lookup_certificate_public.
  */
@@ -401,5 +442,6 @@ export function parsePublicLookupRpcPayload(raw: Json | unknown): PublicLookupRe
     skipped_stages: skippedStages,
     is_direct_domestic_sale: Boolean(raw.is_direct_domestic_sale),
     retroactive_warnings: normalizeWarnings(raw.retroactive_warnings),
+    claim_info: normalizeClaimInfo(raw.claim_info, certificate),
   };
 }

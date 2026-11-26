@@ -38,6 +38,10 @@ export const CERTIFICATE_EVENT_LABELS: Record<string, string> = {
   transfer_cancelled: 'Transferência cancelada',
   transfer_confirmed: 'Recebimento confirmado',
   transfer_rejected: 'Transferência recusada',
+  certificate_ready_for_claim: 'Liberado para entrega ao consumidor (PIN gerado)',
+  certificate_claim_pin_reissued: 'PIN de entrega ao consumidor reemitido',
+  certificate_claim_cancelled: 'Liberação para entrega cancelada',
+  consumer_claimed: 'Reivindicado pelo consumidor final',
 };
 
 function preprocessRequiredWeight(value: unknown): unknown {
