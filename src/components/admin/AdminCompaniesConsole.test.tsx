@@ -10,12 +10,14 @@ const {
   mockToastError,
   mockReviewCompanyAction,
   mockToggleCompanySuspensionAction,
+  mockToggleSuspensionWarningAction,
 } = vi.hoisted(() => ({
   mockRefresh: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
   mockReviewCompanyAction: vi.fn(),
   mockToggleCompanySuspensionAction: vi.fn(),
+  mockToggleSuspensionWarningAction: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -33,6 +35,7 @@ vi.mock('sonner', () => ({
 vi.mock('@/app/admin/empresas/actions', () => ({
   reviewCompanyAction: mockReviewCompanyAction,
   toggleCompanySuspensionAction: mockToggleCompanySuspensionAction,
+  toggleSuspensionWarningAction: mockToggleSuspensionWarningAction,
 }));
 
 import {
@@ -187,6 +190,10 @@ beforeEach(() => {
   mockToggleCompanySuspensionAction.mockResolvedValue({
     ok: true,
     message: 'Status atualizado.',
+  });
+  mockToggleSuspensionWarningAction.mockResolvedValue({
+    ok: true,
+    message: 'Alerta público atualizado.',
   });
 });
 
@@ -351,5 +358,96 @@ describe('AdminCompaniesConsole', () => {
 
     expect(consoleSource).toContain("timeZone: 'America/Sao_Paulo'");
     expect(painelSource).toContain("timeZone: 'America/Sao_Paulo'");
+  });
+
+  it('activates GOV-05 retroactive public warning via modal with >=5-char validation and deactivates in 1 click', async () => {
+    render(<AdminCompaniesConsole companies={SAMPLE_COMPANIES} events={SAMPLE_EVENTS} />);
+
+    const suspendedCard = screen.getByTestId('company-card-10000000-0000-4000-8000-000000000003');
+    fireEvent.click(within(suspendedCard).getByRole('button', { name: /Ativar alerta público/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const textarea = within(dialog).getByLabelText(/Aviso público exibido na verificação/i);
+    fireEvent.change(textarea, { target: { value: 'abc' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Confirmar alerta público/i }));
+
+    expect(mockToggleSuspensionWarningAction).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/pelo menos 5 caracteres/i);
+
+    fireEvent.change(textarea, {
+      target: { value: 'Lotes emitidos em novembro passam por revisão documental.' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Confirmar alerta público/i }));
+
+    await waitFor(() => {
+      expect(mockToggleSuspensionWarningAction).toHaveBeenCalledWith({
+        companyId: '10000000-0000-4000-8000-000000000003',
+        enabled: true,
+        note: 'Lotes emitidos em novembro passam por revisão documental.',
+      });
+    });
+    expect(mockToastSuccess).toHaveBeenCalled();
+    expect(mockRefresh).toHaveBeenCalled();
+
+    cleanup();
+
+    const activeWarningCompanies = SAMPLE_COMPANIES.map((company) =>
+      company.id === '10000000-0000-4000-8000-000000000003'
+        ? {
+            ...company,
+            public_suspension_warning: true,
+            public_suspension_warning_note:
+              'Lotes emitidos em novembro passam por revisão documental.',
+            public_suspension_warning_updated_at: '2026-11-25T19:00:00Z',
+          }
+        : company,
+    );
+    const warningEvents: ChainEventRow[] = [
+      ...SAMPLE_EVENTS,
+      {
+        id: 3,
+        event_scope: 'company',
+        target_company_id: '10000000-0000-4000-8000-000000000003',
+        certificate_id: null,
+        root_id: null,
+        event_type: 'company_suspension_warning_enabled',
+        actor_user_id: '00000000-0000-4000-8000-000000000001',
+        actor_company_id: null,
+        from_stage: null,
+        to_stage: null,
+        related_transfer_id: null,
+        metadata: {
+          role: 'distribuidora',
+          note: 'Lotes emitidos em novembro passam por revisão documental.',
+        },
+        created_at: '2026-11-25T19:00:00Z',
+      },
+    ];
+
+    render(
+      <AdminCompaniesConsole companies={activeWarningCompanies} events={warningEvents} />,
+    );
+
+    const updatedSuspendedCard = screen.getByTestId(
+      'company-card-10000000-0000-4000-8000-000000000003',
+    );
+    expect(updatedSuspendedCard).toHaveTextContent(/Alerta público ativo em lotes não entregues/i);
+    expect(updatedSuspendedCard).toHaveTextContent(
+      'Lotes emitidos em novembro passam por revisão documental.',
+    );
+    expect(screen.getByText(/Alerta público retroativo ativado/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Aviso público: Lotes emitidos em novembro passam por revisão documental\./i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(updatedSuspendedCard).getByRole('button', { name: /Desativar alerta público/i }),
+    );
+    await waitFor(() => {
+      expect(mockToggleSuspensionWarningAction).toHaveBeenCalledWith({
+        companyId: '10000000-0000-4000-8000-000000000003',
+        enabled: false,
+      });
+    });
   });
 });

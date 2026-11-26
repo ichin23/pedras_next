@@ -20,6 +20,8 @@ const {
   mockCancelTransferAction,
   mockConfirmTransferAction,
   mockRejectTransferAction,
+  mockCropStoneEdgeStrip,
+  mockFetch,
 } = vi.hoisted(() => ({
   mockRefresh: vi.fn(),
   mockToastSuccess: vi.fn(),
@@ -28,6 +30,8 @@ const {
   mockCancelTransferAction: vi.fn(),
   mockConfirmTransferAction: vi.fn(),
   mockRejectTransferAction: vi.fn(),
+  mockCropStoneEdgeStrip: vi.fn(),
+  mockFetch: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -48,6 +52,14 @@ vi.mock('@/app/painel/transferir/actions', () => ({
   confirmTransferAction: mockConfirmTransferAction,
   rejectTransferAction: mockRejectTransferAction,
 }));
+
+vi.mock('@/lib/ocr/crop', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/ocr/crop')>('@/lib/ocr/crop');
+  return {
+    ...actual,
+    cropStoneEdgeStrip: mockCropStoneEdgeStrip,
+  };
+});
 
 import {
   CustodyTransferConsole,
@@ -258,10 +270,23 @@ const PENDING_TRANSFER: TransferRow = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockCropStoneEdgeStrip.mockResolvedValue({
+    blob: new Blob([new Uint8Array(2048)], { type: 'image/jpeg' }),
+    mimeType: 'image/jpeg',
+    bytes: 2048,
+    width: 720,
+    height: 120,
+    quality: 0.85,
+    scaleFactor: 1,
+    cropRect: { x: 0, y: 0, width: 720, height: 120 },
+    sourceWidth: 1600,
+    sourceHeight: 900,
+  });
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -714,5 +739,165 @@ describe('CustodyTransferConsole', () => {
     expect(source).not.toMatch(/@\/lib\/supabase\/(?:admin|server)/);
     expect(source).not.toContain('Fase 4');
     expect(source).toContain("timeZone: 'America/Sao_Paulo'");
+  });
+
+  it('supports CHAIN-05 receiving-dock 1 cm OCR matching with green match banner, red mismatch 1-tap pre-filled rejection, and manual fallback', async () => {
+    vi.stubGlobal('URL', {
+      ...URL,
+      createObjectURL: vi.fn(() => 'blob:dock-ocr'),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const mismatchedValidCode = CODE_ACTIVE;
+    const formattedPending = `${CODE_PENDING.slice(0, 3)}-${CODE_PENDING.slice(3, 6)}-${CODE_PENDING.slice(6)}`;
+    const formattedMismatch = `${mismatchedValidCode.slice(0, 3)}-${mismatchedValidCode.slice(3, 6)}-${mismatchedValidCode.slice(6)}`;
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          payloadBytes: 2048,
+          certCodeLength: 10,
+          providerUsed: 'google-vision',
+          attemptedProviders: ['google-vision'],
+          requiresUserConfirmation: true,
+          result: {
+            providerId: 'google-vision',
+            label: 'Google Cloud Vision',
+            enabled: true,
+            rawText: CODE_PENDING,
+            normalizedDigits: CODE_PENDING,
+            formattedCode: formattedPending,
+            validDamm: true,
+            candidates: [],
+            latencyMs: 85,
+            estimatedCostBrlPer1k: 8.7,
+            editDistance: 0,
+            exactMatch: true,
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          payloadBytes: 2048,
+          certCodeLength: 10,
+          providerUsed: 'google-vision',
+          attemptedProviders: ['google-vision'],
+          requiresUserConfirmation: true,
+          result: {
+            providerId: 'google-vision',
+            label: 'Google Cloud Vision',
+            enabled: true,
+            rawText: mismatchedValidCode,
+            normalizedDigits: mismatchedValidCode,
+            formattedCode: formattedMismatch,
+            validDamm: true,
+            candidates: [],
+            latencyMs: 92,
+            estimatedCostBrlPer1k: 8.7,
+            editDistance: 7,
+            exactMatch: false,
+          },
+        }),
+      });
+
+    mockConfirmTransferAction.mockResolvedValue({
+      ok: true,
+      transferId: PENDING_TRANSFER.id,
+      message: 'Recebimento confirmado.',
+    });
+    mockRejectTransferAction.mockResolvedValue({
+      ok: true,
+      transferId: PENDING_TRANSFER.id,
+      message: 'Recusa registrada.',
+    });
+
+    render(
+      <CustodyTransferConsole
+        company={BENEFICIAMENTO_COMPANY}
+        certificates={[CERT_IN_TRANSIT, CERT_BENEFICIAMENTO_CUSTODY]}
+        transfers={[PENDING_TRANSFER]}
+        outboundCounterparties={DOWNSTREAM_COUNTERPARTIES}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    const inboundCard = screen.getByTestId(`pending-inbound-${PENDING_TRANSFER.id}`);
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Conferir carimbo 1 cm por foto \(OCR\)/i }),
+    );
+
+    const file = new File([new Uint8Array([1, 2, 3, 4])], 'pedra-doca.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(within(inboundCard).getByTestId('ocr-stone-photo-input'), {
+      target: { files: [file] },
+    });
+    fireEvent.click(within(inboundCard).getByRole('button', { name: /Recortar e Ler Carimbo/i }));
+
+    await waitFor(() => {
+      expect(within(inboundCard).getByTestId('ocr-cropped-strip-preview')).toBeInTheDocument();
+    });
+    fireEvent.click(within(inboundCard).getByRole('button', { name: /Confirmar código lido/i }));
+
+    const matchBanner = within(inboundCard).getByTestId(
+      `inbound-ocr-match-${PENDING_TRANSFER.id}`,
+    );
+    expect(matchBanner).toHaveTextContent(/Código confere com a transferência recebida/i);
+    expect(
+      within(inboundCard).getByRole('button', { name: /Confirmar Recebimento/i }),
+    ).toBeEnabled();
+
+    // Re-open OCR and simulate physical stamp mismatch
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Conferir carimbo 1 cm por foto \(OCR\)/i }),
+    );
+    fireEvent.change(within(inboundCard).getByTestId('ocr-stone-photo-input'), {
+      target: { files: [file] },
+    });
+    fireEvent.click(within(inboundCard).getByRole('button', { name: /Recortar e Ler Carimbo/i }));
+
+    await waitFor(() => {
+      expect(
+        (within(inboundCard).getByTestId('ocr-confirm-digits-input') as HTMLInputElement).value,
+      ).toBe(formattedMismatch);
+    });
+    fireEvent.click(within(inboundCard).getByRole('button', { name: /Confirmar código lido/i }));
+
+    const mismatchBanner = within(inboundCard).getByTestId(
+      `inbound-ocr-mismatch-${PENDING_TRANSFER.id}`,
+    );
+    expect(mismatchBanner).toHaveTextContent(
+      /Divergência detectada entre o carimbo lido e o certificado/i,
+    );
+
+    // 1-tap pre-filled rejection opens modal with divergence detail and submits cleanly
+    fireEvent.click(within(mismatchBanner).getByRole('button', { name: /Recusar com este motivo/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const textarea = within(dialog).getByLabelText(
+      /Justificativa obrigatória da recusa/i,
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toContain(formattedMismatch);
+    expect(textarea.value).toContain(formattedPending);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /Confirmar Recusa/i }));
+    await waitFor(() => expect(mockRejectTransferAction).toHaveBeenCalledTimes(1));
+    expect(mockRejectTransferAction.mock.calls[0][0].reason).toContain(formattedMismatch);
+
+    const ocrCaptureSource = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/ocr/StoneEdgeOcrCapture.tsx'),
+      'utf8',
+    );
+    expect(ocrCaptureSource).not.toMatch(/from\s+['"]node:/);
+    expect(ocrCaptureSource).not.toMatch(/['"]server-only['"]/);
+    expect(ocrCaptureSource).not.toMatch(/@\/lib\/supabase\/(?:admin|server)/);
+    expect(ocrCaptureSource).not.toMatch(/@\/lib\/ocr\/registry/);
   });
 });

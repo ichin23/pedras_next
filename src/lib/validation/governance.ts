@@ -31,6 +31,8 @@ export const CHAIN_EVENT_LABELS: Record<string, string> = {
   company_rejected: 'Solicitação rejeitada',
   company_suspended: 'Empresa suspensa',
   company_reactivated: 'Empresa reativada',
+  company_suspension_warning_enabled: 'Alerta público retroativo ativado',
+  company_suspension_warning_disabled: 'Alerta público retroativo desativado',
 };
 
 export const BRAZILIAN_UFS = [
@@ -206,3 +208,29 @@ export const adminCompanySuspensionSchema = z
   });
 
 export type AdminCompanySuspensionInput = z.infer<typeof adminCompanySuspensionSchema>;
+
+export const adminSuspensionWarningSchema = z
+  .object({
+    companyId: z.uuid('Identificador de empresa inválido.'),
+    enabled: z.boolean({
+      error: 'Informe se o alerta público retroativo deve ser ativado ou desativado.',
+    }),
+    note: z
+      .string()
+      .trim()
+      .max(500, 'O aviso público deve ter no máximo 500 caracteres.')
+      .optional()
+      .nullable()
+      .transform((value) => (value && value.length > 0 ? value : null)),
+  })
+  .superRefine((data, ctx) => {
+    if (data.enabled && (!data.note || data.note.length < 5)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['note'],
+        message: 'Informe um aviso público com pelo menos 5 caracteres.',
+      });
+    }
+  });
+
+export type AdminSuspensionWarningInput = z.infer<typeof adminSuspensionWarningSchema>;

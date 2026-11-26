@@ -6,6 +6,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import {
   adminCompanySuspensionSchema,
   adminReviewCompanySchema,
+  adminSuspensionWarningSchema,
 } from '@/lib/validation/governance';
 import type { CompanyRole } from '@/types/database.types';
 
@@ -154,5 +155,68 @@ export async function toggleCompanySuspensionAction(input: {
       parsed.data.action === 'suspend'
         ? 'Empresa suspensa imediatamente no banco de dados.'
         : 'Empresa reativada com sucesso.',
+  };
+}
+
+function mapSuspensionWarningRpcError(error: { code?: string; message?: string }): string {
+  switch (error.code) {
+    case '42501':
+      return 'Privilégio de Autoridade Certificadora exigido no banco de dados.';
+    case 'P0002':
+      return 'Empresa não encontrada.';
+    case 'P0001':
+      return 'Somente empresas suspensas podem receber alerta público retroativo.';
+    case '22023':
+      return 'Informe um aviso público com pelo menos 5 caracteres.';
+    default:
+      return 'Não foi possível atualizar o alerta público retroativo agora. Tente novamente.';
+  }
+}
+
+export async function toggleSuspensionWarningAction(input: {
+  companyId: string;
+  enabled: boolean;
+  note?: string | null;
+}): Promise<AdminActionResult> {
+  try {
+    await requirePlatformAdmin({ redirectOnDenied: false });
+  } catch (error) {
+    if (isAuthGuardRejection(error)) {
+      return { ok: false, error: 'Acesso restrito à Autoridade Certificadora.' };
+    }
+    throw error;
+  }
+
+  const parsed = adminSuspensionWarningSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? 'Dados inválidos para o alerta público.',
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: rpcError } = await supabase.rpc('admin_set_suspension_warning', {
+    p_company_id: parsed.data.companyId,
+    p_enabled: parsed.data.enabled,
+    p_note: parsed.data.note ?? null,
+  });
+
+  if (rpcError) {
+    return {
+      ok: false,
+      error: mapSuspensionWarningRpcError(rpcError),
+    };
+  }
+
+  revalidatePath('/admin/empresas');
+  revalidatePath('/painel');
+  revalidatePath('/verificar');
+
+  return {
+    ok: true,
+    message: parsed.data.enabled
+      ? 'Alerta público retroativo ativado para lotes não entregues.'
+      : 'Alerta público retroativo desativado.',
   };
 }

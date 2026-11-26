@@ -8,6 +8,7 @@ import {
   COMPANY_STATUS_LABELS,
   adminCompanySuspensionSchema,
   adminReviewCompanySchema,
+  adminSuspensionWarningSchema,
   companyOnboardingSchema,
   signInSchema,
 } from './governance';
@@ -51,6 +52,8 @@ describe('Governance validation schemas and pt-BR labels', () => {
     expect(CHAIN_EVENT_LABELS.company_rejected).toBeTruthy();
     expect(CHAIN_EVENT_LABELS.company_suspended).toBeTruthy();
     expect(CHAIN_EVENT_LABELS.company_reactivated).toBeTruthy();
+    expect(CHAIN_EVENT_LABELS.company_suspension_warning_enabled).toBeTruthy();
+    expect(CHAIN_EVENT_LABELS.company_suspension_warning_disabled).toBeTruthy();
     expect(BRAZILIAN_UFS).toHaveLength(27);
     expect(BRAZILIAN_UFS).toContain('MG');
   });
@@ -188,6 +191,54 @@ describe('Governance validation schemas and pt-BR labels', () => {
     expect(reactivateWithReason.success).toBe(true);
     if (reactivateWithReason.success) {
       expect(reactivateWithReason.data.reason).toBe('Pendência documental regularizada.');
+    }
+  });
+
+  it('validates GOV-05 adminSuspensionWarningSchema requiring >=5-char trimmed note only when enabled', () => {
+    const badUuid = adminSuspensionWarningSchema.safeParse({
+      companyId: 'nao-e-uuid',
+      enabled: true,
+      note: 'Aviso válido com mais de cinco letras',
+    });
+    expect(badUuid.success).toBe(false);
+
+    for (const badNote of [undefined, null, '', '    ', 'curt']) {
+      const invalidEnable = adminSuspensionWarningSchema.safeParse({
+        companyId: VALID_COMPANY_ID,
+        enabled: true,
+        note: badNote,
+      });
+      expect(invalidEnable.success).toBe(false);
+    }
+
+    const validEnable = adminSuspensionWarningSchema.safeParse({
+      companyId: VALID_COMPANY_ID,
+      enabled: true,
+      note: '  Lote sob inspeção documental na pedreira.  ',
+    });
+    expect(validEnable.success).toBe(true);
+    if (validEnable.success) {
+      expect(validEnable.data.note).toBe('Lote sob inspeção documental na pedreira.');
+    }
+
+    const validDisableEmpty = adminSuspensionWarningSchema.safeParse({
+      companyId: VALID_COMPANY_ID,
+      enabled: false,
+      note: '   ',
+    });
+    expect(validDisableEmpty.success).toBe(true);
+    if (validDisableEmpty.success) {
+      expect(validDisableEmpty.data.note).toBeNull();
+    }
+
+    const validDisableNote = adminSuspensionWarningSchema.safeParse({
+      companyId: VALID_COMPANY_ID,
+      enabled: false,
+      note: '  Auditoria encerrada  ',
+    });
+    expect(validDisableNote.success).toBe(true);
+    if (validDisableNote.success) {
+      expect(validDisableNote.data.note).toBe('Auditoria encerrada');
     }
   });
 });

@@ -32,7 +32,11 @@ vi.mock('@/lib/auth/session', async () => {
 });
 
 import { AuthGuardError } from '@/lib/auth/session';
-import { reviewCompanyAction, toggleCompanySuspensionAction } from './actions';
+import {
+  reviewCompanyAction,
+  toggleCompanySuspensionAction,
+  toggleSuspensionWarningAction,
+} from './actions';
 
 const VALID_COMPANY_ID = '10000000-0000-4000-8000-000000000002';
 
@@ -173,5 +177,74 @@ describe('Central Admin Server Actions (src/app/admin/empresas/actions.ts)', () 
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/empresas');
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel');
+  });
+
+  it('gates toggleSuspensionWarningAction by admin, validates note, calls admin_set_suspension_warning, maps errors, and revalidates /verificar', async () => {
+    mockRequirePlatformAdmin.mockRejectedValueOnce(
+      new AuthGuardError('NOT_ADMIN', 'Acesso restrito.', 403),
+    );
+    const denied = await toggleSuspensionWarningAction({
+      companyId: VALID_COMPANY_ID,
+      enabled: true,
+      note: 'Aviso público válido',
+    });
+    expect(denied).toEqual({
+      ok: false,
+      error: 'Acesso restrito à Autoridade Certificadora.',
+    });
+    expect(mockCreateServerSupabaseClient).not.toHaveBeenCalled();
+
+    mockRequirePlatformAdmin.mockResolvedValue({ isPlatformAdmin: true });
+    const rpc = vi.fn().mockResolvedValue({ data: { public_suspension_warning: true }, error: null });
+    mockCreateServerSupabaseClient.mockResolvedValue({ rpc });
+
+    const shortNote = await toggleSuspensionWarningAction({
+      companyId: VALID_COMPANY_ID,
+      enabled: true,
+      note: 'abc',
+    });
+    expect(shortNote.ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+
+    const enabledRes = await toggleSuspensionWarningAction({
+      companyId: VALID_COMPANY_ID,
+      enabled: true,
+      note: '  Lote sob auditoria de origem.  ',
+    });
+    expect(enabledRes.ok).toBe(true);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'admin_set_suspension_warning', {
+      p_company_id: VALID_COMPANY_ID,
+      p_enabled: true,
+      p_note: 'Lote sob auditoria de origem.',
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith('/admin/empresas');
+    expect(mockRevalidatePath).toHaveBeenCalledWith('/painel');
+    expect(mockRevalidatePath).toHaveBeenCalledWith('/verificar');
+
+    const disabledRes = await toggleSuspensionWarningAction({
+      companyId: VALID_COMPANY_ID,
+      enabled: false,
+    });
+    expect(disabledRes.ok).toBe(true);
+    expect(rpc).toHaveBeenNthCalledWith(2, 'admin_set_suspension_warning', {
+      p_company_id: VALID_COMPANY_ID,
+      p_enabled: false,
+      p_note: null,
+    });
+
+    vi.clearAllMocks();
+    mockRequirePlatformAdmin.mockResolvedValue({ isPlatformAdmin: true });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0001' } });
+    mockCreateServerSupabaseClient.mockResolvedValue({ rpc });
+    const p0001Res = await toggleSuspensionWarningAction({
+      companyId: VALID_COMPANY_ID,
+      enabled: true,
+      note: 'Empresa não suspensa',
+    });
+    expect(p0001Res).toEqual({
+      ok: false,
+      error: 'Somente empresas suspensas podem receber alerta público retroativo.',
+    });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

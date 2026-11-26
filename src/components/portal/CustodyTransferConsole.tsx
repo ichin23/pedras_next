@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Ban,
+  Camera,
   CheckCircle2,
   Clock,
   History,
@@ -39,7 +40,8 @@ import {
   Textarea,
   type BadgeVariant,
 } from '@/components/ui/primitives';
-import { formatCertificateCode } from '@/lib/damm/damm';
+import { StoneEdgeOcrCapture } from '@/components/ocr/StoneEdgeOcrCapture';
+import { formatCertificateCode, normalizeCertificateDigits } from '@/lib/damm/damm';
 import { formatCnpj } from '@/lib/validation/cnpj';
 import { COMPANY_ROLE_LABELS } from '@/lib/validation/governance';
 import {
@@ -407,6 +409,10 @@ export function CustodyTransferConsole({
   );
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState<string | null>(null);
+  const [openOcrTransferId, setOpenOcrTransferId] = useState<string | null>(null);
+  const [ocrCheckByTransferId, setOcrCheckByTransferId] = useState<
+    Record<string, { confirmedDigits: string; matched: boolean; validDamm: boolean }>
+  >({});
 
   const effectiveCertificateId = eligibleOutboundCertificates.some(
     (cert) => cert.id === selectedCertificateId,
@@ -582,10 +588,10 @@ export function CustodyTransferConsole({
     }
   }
 
-  function openRejectModal(transfer: TransferRow) {
+  function openRejectModal(transfer: TransferRow, initialReason = '') {
     getOrAssignActionKey('reject', transfer.id);
     setRejectModalTransfer(transfer);
-    setRejectReason('');
+    setRejectReason(initialReason);
     setRejectError(null);
   }
 
@@ -1063,6 +1069,10 @@ export function CustodyTransferConsole({
                       Boolean(retryArmedKeys[confirmEntryKey]) ||
                       Boolean(retryArmedKeys[rejectEntryKey]);
 
+                    const certRecord = certificatesById[transfer.certificate_id];
+                    const isOcrOpen = openOcrTransferId === transfer.id;
+                    const ocrCheck = ocrCheckByTransferId[transfer.id];
+
                     return (
                       <li
                         key={transfer.id}
@@ -1152,6 +1162,97 @@ export function CustodyTransferConsole({
                                 Chave de idempotência preservada para reenvio seguro desta
                                 ação.
                               </p>
+                            ) : null}
+
+                            {certDisplay.hasFullRecord && certRecord ? (
+                              <div className="pt-1 space-y-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  aria-expanded={isOcrOpen}
+                                  disabled={anyActionBusy}
+                                  onClick={() =>
+                                    setOpenOcrTransferId((prev) =>
+                                      prev === transfer.id ? null : transfer.id,
+                                    )
+                                  }
+                                >
+                                  <Camera className="h-4 w-4" aria-hidden="true" />
+                                  Conferir carimbo 1 cm por foto (OCR)
+                                </Button>
+
+                                {ocrCheck ? (
+                                  ocrCheck.matched ? (
+                                    <div
+                                      data-testid={`inbound-ocr-match-${transfer.id}`}
+                                      className="rounded-xl border border-emerald-400 bg-emerald-100 p-3 text-xs font-bold text-emerald-950"
+                                    >
+                                      Código confere com a transferência recebida (
+                                      <span className="font-mono">
+                                        {formatCertificateCode(ocrCheck.confirmedDigits)}
+                                      </span>
+                                      ).
+                                    </div>
+                                  ) : (
+                                    <div
+                                      role="alert"
+                                      data-testid={`inbound-ocr-mismatch-${transfer.id}`}
+                                      className="flex flex-col gap-2 rounded-xl border-2 border-red-400 bg-red-50 p-3 text-xs text-red-950"
+                                    >
+                                      <p className="font-bold">
+                                        Divergência detectada entre o carimbo lido e o
+                                        certificado:{' '}
+                                        <span className="font-mono">
+                                          {formatCertificateCode(ocrCheck.confirmedDigits)}
+                                        </span>{' '}
+                                        ≠{' '}
+                                        <span className="font-mono">
+                                          {formatCertificateCode(certRecord.certificate_code)}
+                                        </span>
+                                      </p>
+                                      <div>
+                                        <Button
+                                          type="button"
+                                          variant="danger"
+                                          size="sm"
+                                          disabled={anyActionBusy}
+                                          onClick={() =>
+                                            openRejectModal(
+                                              transfer,
+                                              `Código carimbado lido na peça (${formatCertificateCode(ocrCheck.confirmedDigits)}) diverge do certificado (${formatCertificateCode(certRecord.certificate_code)}).`,
+                                            )
+                                          }
+                                        >
+                                          Recusar com este motivo
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  )
+                                ) : null}
+
+                                {isOcrOpen ? (
+                                  <StoneEdgeOcrCapture
+                                    mode="receive_match"
+                                    expectedCode={certRecord.certificate_code}
+                                    onConfirmCode={(confirmedDigits, meta) => {
+                                      const matched =
+                                        normalizeCertificateDigits(confirmedDigits) ===
+                                        normalizeCertificateDigits(certRecord.certificate_code);
+                                      setOcrCheckByTransferId((prev) => ({
+                                        ...prev,
+                                        [transfer.id]: {
+                                          confirmedDigits,
+                                          matched,
+                                          validDamm: meta.validDamm,
+                                        },
+                                      }));
+                                      setOpenOcrTransferId(null);
+                                    }}
+                                    onCancel={() => setOpenOcrTransferId(null)}
+                                  />
+                                ) : null}
+                              </div>
                             ) : null}
                           </div>
 

@@ -10,12 +10,14 @@ import {
   Clock,
   History,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import {
   reviewCompanyAction,
   toggleCompanySuspensionAction,
+  toggleSuspensionWarningAction,
 } from '@/app/admin/empresas/actions';
 import {
   Badge,
@@ -91,6 +93,10 @@ function summarizeEventMetadata(metadata: Json): string {
     details.push(`Justificativa: ${record.reason}`);
   }
 
+  if (typeof record.note === 'string' && record.note.trim().length > 0) {
+    details.push(`Aviso público: ${record.note}`);
+  }
+
   return details.length > 0 ? details.join(' • ') : 'Registro de governança';
 }
 
@@ -118,6 +124,10 @@ export function AdminCompaniesConsole({
   const [suspendModalCompany, setSuspendModalCompany] = useState<AdminCompanyRow | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
   const [suspendError, setSuspendError] = useState<string | null>(null);
+
+  const [warningModalCompany, setWarningModalCompany] = useState<AdminCompanyRow | null>(null);
+  const [warningNote, setWarningNote] = useState('');
+  const [warningError, setWarningError] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const summary = {
@@ -280,6 +290,71 @@ export function AdminCompaniesConsole({
       }
 
       toast.success(result.message ?? 'Empresa reativada.');
+      router.refresh();
+    } finally {
+      setBusyCompanyId(null);
+    }
+  }
+
+  function openWarningModal(company: AdminCompanyRow) {
+    setWarningModalCompany(company);
+    setWarningNote('');
+    setWarningError(null);
+  }
+
+  async function handleEnableWarningSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!warningModalCompany) {
+      return;
+    }
+
+    const trimmed = warningNote.trim();
+    if (trimmed.length < 5) {
+      setWarningError('Informe um aviso público com pelo menos 5 caracteres.');
+      return;
+    }
+
+    setWarningError(null);
+    setBusyCompanyId(warningModalCompany.id);
+
+    try {
+      const result = await toggleSuspensionWarningAction({
+        companyId: warningModalCompany.id,
+        enabled: true,
+        note: trimmed,
+      });
+
+      if (!result.ok) {
+        const message = result.error ?? 'Não foi possível ativar o alerta público.';
+        setWarningError(message);
+        toast.error(message);
+        return;
+      }
+
+      toast.success(result.message ?? 'Alerta público ativado.');
+      setWarningModalCompany(null);
+      setWarningNote('');
+      router.refresh();
+    } finally {
+      setBusyCompanyId(null);
+    }
+  }
+
+  async function handleDisableWarning(company: AdminCompanyRow) {
+    setBusyCompanyId(company.id);
+
+    try {
+      const result = await toggleSuspensionWarningAction({
+        companyId: company.id,
+        enabled: false,
+      });
+
+      if (!result.ok) {
+        toast.error(result.error ?? 'Não foi possível desativar o alerta público.');
+        return;
+      }
+
+      toast.success(result.message ?? 'Alerta público desativado.');
       router.refresh();
     } finally {
       setBusyCompanyId(null);
@@ -540,6 +615,48 @@ export function AdminCompaniesConsole({
                             <p className="text-xs font-medium text-red-900">
                               Suspensa em {formatSaoPauloDateTime(company.suspended_at)}
                             </p>
+
+                            {company.public_suspension_warning ? (
+                              <div className="rounded-xl border border-red-400 bg-red-50 p-3 text-xs text-red-950 space-y-1.5">
+                                <p className="inline-flex items-center gap-1.5 font-extrabold">
+                                  <ShieldAlert className="h-3.5 w-3.5 text-red-700" aria-hidden="true" />
+                                  Alerta público ativo em lotes não entregues
+                                </p>
+                                {company.public_suspension_warning_note ? (
+                                  <p className="font-medium">
+                                    {company.public_suspension_warning_note}
+                                  </p>
+                                ) : null}
+                                {company.public_suspension_warning_updated_at ? (
+                                  <p className="text-[11px] text-red-800">
+                                    Atualizado em{' '}
+                                    {formatSaoPauloDateTime(
+                                      company.public_suspension_warning_updated_at,
+                                    )}
+                                  </p>
+                                ) : null}
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={isBusy}
+                                  onClick={() => void handleDisableWarning(company)}
+                                >
+                                  Desativar alerta público
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={isBusy}
+                                onClick={() => openWarningModal(company)}
+                              >
+                                <ShieldAlert className="h-4 w-4 text-red-700" aria-hidden="true" />
+                                Ativar alerta público
+                              </Button>
+                            )}
+
                             <Button
                               type="button"
                               variant="primary"
@@ -735,6 +852,62 @@ export function AdminCompaniesConsole({
             </Button>
             <Button type="submit" variant="danger" disabled={Boolean(busyCompanyId)}>
               Confirmar suspensão
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(warningModalCompany)}
+        onClose={() => {
+          if (!busyCompanyId) {
+            setWarningModalCompany(null);
+            setWarningError(null);
+          }
+        }}
+        title={
+          warningModalCompany
+            ? `Ativar alerta público — ${warningModalCompany.trade_name}`
+            : 'Ativar alerta público'
+        }
+        description="O aviso será exibido em /verificar para todos os lotes não entregues vinculados a esta empresa sem alterar eventos históricos."
+      >
+        <form onSubmit={handleEnableWarningSubmit} className="space-y-4">
+          <Field
+            label="Aviso público exibido na verificação"
+            htmlFor="warning-note-textarea"
+            required
+            hint="Mínimo de 5 caracteres."
+            error={warningError ?? undefined}
+          >
+            <Textarea
+              id="warning-note-textarea"
+              value={warningNote}
+              onChange={(event) => {
+                setWarningNote(event.target.value);
+                if (warningError) {
+                  setWarningError(null);
+                }
+              }}
+              placeholder="Ex.: Lotes emitidos no período passam por revisão documental."
+              hasError={Boolean(warningError)}
+            />
+          </Field>
+
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={Boolean(busyCompanyId)}
+              onClick={() => {
+                setWarningModalCompany(null);
+                setWarningError(null);
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" variant="danger" disabled={Boolean(busyCompanyId)}>
+              Confirmar alerta público
             </Button>
           </div>
         </form>
