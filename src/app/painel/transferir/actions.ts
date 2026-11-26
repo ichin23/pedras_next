@@ -71,8 +71,14 @@ function mapTransferRpcError(error: { code?: string; message?: string }): string
       return 'Este certificado já possui uma transferência pendente ativa.';
     case 'P0001': {
       const msg = error.message ?? '';
-      if (/beneficiamento|stage transition|invalid stage/i.test(msg)) {
+      if (/beneficiamento must split raw parent block|raw parent block/i.test(msg)) {
+        return 'Transferência bloqueada: blocos brutos recebidos pelo Beneficiamento devem ser desdobrados em lotes filhos antes de seguir na cadeia.';
+      }
+      if (/mineradora first hop/i.test(msg)) {
         return 'Transferência bloqueada: Mineradora só pode enviar blocos brutos para Beneficiamento aprovado.';
+      }
+      if (/stage transition|invalid stage/i.test(msg)) {
+        return 'Transição de etapa inválida: a transferência deve seguir somente para etapas posteriores aprovadas na cadeia.';
       }
       if (/recipient company is not approved|not approved/i.test(msg)) {
         return 'A empresa destinatária não está com status Aprovada.';
@@ -159,6 +165,7 @@ async function runApprovedTransferMutation<TInput, TParsed>(
   }
 
   revalidatePath('/painel/transferir');
+  revalidatePath('/painel/desdobrar');
   revalidatePath('/painel/emitir');
   revalidatePath('/painel');
 

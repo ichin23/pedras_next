@@ -183,8 +183,10 @@ describe('First-hop transfer Server Actions (src/app/painel/transferir/actions.t
       idempotentReplay: false,
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/transferir');
+    expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/desdobrar');
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/emitir');
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel');
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(4);
 
     vi.clearAllMocks();
     mockRequireApprovedCompany.mockResolvedValue(buildApprovedContext('mineradora'));
@@ -243,6 +245,39 @@ describe('First-hop transfer Server Actions (src/app/painel/transferir/actions.t
       ok: false,
       error: 'Este certificado já possui uma transferência pendente ativa.',
     });
+
+    const rpcRawBlockErr = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        code: 'P0001',
+        message: 'beneficiamento must split raw parent block into child certificates before downstream transfer',
+      },
+    });
+    mockCreateServerSupabaseClient.mockResolvedValueOnce({ rpc: rpcRawBlockErr });
+    const rawBlockRejected = await initiateTransferAction({
+      certificateId: VALID_CERT_ID,
+      toCompanyId: VALID_BENEFICIAMENTO_ID,
+      idempotencyKey: VALID_IDEMPOTENCY_KEY,
+    });
+    expect(rawBlockRejected.ok).toBe(false);
+    expect(rawBlockRejected.error).toMatch(/desdobrad|lotes filhos/i);
+
+    const rpcBackwardErr = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        code: 'P0001',
+        message: 'invalid stage transition from distribuidora to beneficiamento',
+      },
+    });
+    mockCreateServerSupabaseClient.mockResolvedValueOnce({ rpc: rpcBackwardErr });
+    const backwardRejected = await initiateTransferAction({
+      certificateId: VALID_CERT_ID,
+      toCompanyId: VALID_BENEFICIAMENTO_ID,
+      idempotencyKey: VALID_IDEMPOTENCY_KEY,
+    });
+    expect(backwardRejected.ok).toBe(false);
+    expect(backwardRejected.error).toMatch(/etapa|posteriores|inválida/i);
+    expect(backwardRejected.error).not.toMatch(/Mineradora só pode/i);
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
@@ -335,9 +370,10 @@ describe('First-hop transfer Server Actions (src/app/painel/transferir/actions.t
     });
 
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/transferir');
+    expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/desdobrar');
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel/emitir');
     expect(mockRevalidatePath).toHaveBeenCalledWith('/painel');
-    expect(mockRevalidatePath).toHaveBeenCalledTimes(9);
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(12);
   });
 
   it('maps 42501, P0002, P0001 pending conflict, and 22023 errors cleanly on transfer resolution', async () => {
