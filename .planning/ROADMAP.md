@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs (completed 2026-11-25)
 - [x] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers (completed 2026-11-25)
 - [x] **Phase 5: Public Provenance Verification, Camera OCR & Retroactive Warnings** - Launch zero-login `/verificar` lookup, spike-selected `/api/ocr` capture, receiving-dock OCR matching, and admin suspension warnings (completed 2026-11-26)
-- [ ] **Phase 6: Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF** - Enable PIN-gated consumer delivery locks, duplicate/clone banners, and printable `pt-BR` PDF Origin Certificates
+- [x] **Phase 6: Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF** - Enable PIN-gated consumer delivery locks, duplicate/clone banners, and printable `pt-BR` PDF Origin Certificates (completed 2026-11-26)
 
 ## Phase Details
 
@@ -122,8 +122,13 @@ Plans:
   2. A `Consumidor final` can claim/lock a delivered certificate on `/verificar` by entering the seller-issued Delivery Claim PIN and passing Cloudflare Turnstile verification, transitioning it atomically (`UNIQUE` constraint) to `Reivindicado / Entregue`.
   3. Any subsequent public lookup of an already-claimed certificate displays a high-visibility duplicate/cloning warning banner (*"Certificado já reivindicado em [data] — possível clonagem"*).
   4. Verified B2B actors and consumers can download a printable `pt-BR` PDF Origin Certificate (`Certificado de Origem`) summarizing the certificate ID, quarry origin, parent block lineage, verified custodial timeline, and current status.
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 06-01-PLAN.md — Install `pdf-lib` & `@marsidev/react-turnstile`, migration `0010` (`consumer_claims`, `mark_ready_for_claim`, `cancel_ready_for_claim`, `claim_certificate_public`, extended `lookup_certificate_public`), `pgTAP` & SQL contract tests
+- [x] 06-02-PLAN.md — `database.types.ts`, claim/PDF rate limits, Turnstile verifier, WinAnsi-safe `pdf-lib` generator, `POST /api/public/claim`, `GET /api/public/certificate-pdf/[code]`, and `/painel/entregas/actions.ts`
+- [x] 06-03-PLAN.md — `/painel/entregas` (`ConsumerDeliveryConsole`), `/painel` & `/painel/transferir` CTAs, `/verificar` claim + Turnstile + `CLAIM-03` cloning banner + `CLAIM-04` PDF downloads, and full verification
 
 ## Progress
 
@@ -137,4 +142,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 3/3 | Complete | 2026-11-25 |
 | 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 3/3 | Complete | 2026-11-25 |
 | 5. Public Provenance Verification, Camera OCR & Retroactive Warnings | 4/4 | Complete | 2026-11-26 |
-| 6. Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF | 0/TBD | Not started | - |
+| 6. Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF | 3/3 | Complete | 2026-11-26 |

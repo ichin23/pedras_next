@@ -16,12 +16,13 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 - ✓ **Phase 3 — Quarry Minting & Mandatory First-Hop Custody Handoff:** Approved `Mineradora` can mint non-sequential Feistel + Damm numeric block IDs (`XXX-XXX-XXXX`), print 1 cm stamp slips, retry idempotently on 3G (`idempotency_key`), and execute two-party custody transfers exclusively to approved `Beneficiamento` companies (`confirm`/`reject`/`cancel`) — Phase 3
 - ✓ **Phase 4 — Parent-Child Lot Splitting, Mass Balance & Downstream Routing:** Approved `Beneficiamento` can atomically batch-split blocks and sub-split child lots (`depth < 10`) under `SELECT ... FOR UPDATE` mass conservation and parameterized `[2200, 3100] kg/m³` quartzite density yield bounds (exempting irregular *caco*), inspect bounded `WITH RECURSIVE ... CYCLE` lineages, manually close out scrap remainders (`split_exhausted`), and execute forward skip-allowed B2B handoffs across `Beneficiamento`, `Importadora`, `Distribuidora`, and `Loja` while blocking unsplit raw quarry block transfers — Phase 4
 - ✓ **Phase 5 — Public Provenance Verification, Camera OCR & Retroactive Warnings:** Zero-login `/verificar` and `/verificar/[code]` public provenance lookup with instant Damm validation, rate-limited `/api/public/lookup` & `/api/ocr` BFFs (`@upstash/ratelimit` + `service_role`-only `lookup_certificate_public`), `OCR_PRIMARY_PROVIDER` fallback chain (`google-vision -> gemini -> tesseract`), shared `StoneEdgeOcrCapture` (`1:6` `< 300 KB` + mandatory 1-tap confirmation) across `/verificar` and `Confirmar Recebimento` (`CHAIN-05`), transparent `"Venda direta nacional — etapas intermediárias não aplicáveis"` badges, and Central Admin `GOV-05` retroactive public suspension warnings on un-delivered lots — Phase 5
+- ✓ **Phase 6 — Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF:** Approved `Beneficiamento`, `Distribuidora`, and `Loja` sellers can mint, re-issue, cancel (before claim), and WhatsApp-share one-time 6-digit Delivery Claim PINs (`pgcrypto` bcrypt) via `/painel/entregas`, consumers claim/lock certificates atomically via Cloudflare Turnstile + `POST /api/public/claim` (`UNIQUE (certificate_id)` in append-only `consumer_claims` with zero buyer PII), subsequent `/verificar` lookups raise high-visibility duplicate/cloning warning banners (*"Certificado já reivindicado em [data] — possível clonagem"*), and B2B/consumer actors download printable `pt-BR` PDF Origin Certificates via `pdf-lib` (`GET /api/public/certificate-pdf/[code]`) — Phase 6
 
 ### Active
 
 - [x] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
 - [x] Central Admin can toggle retroactive public suspension warnings on active un-delivered lots linked to a suspended company without deleting or altering historical events
-- [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers and generate a downloadable `pt-BR` PDF Origin Certificate (`Certificado de Origem`)
+- [x] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers and generate a downloadable `pt-BR` PDF Origin Certificate (`Certificado de Origem`)
 - [x] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail covering splits, downstream routing, and public lookup/claim BFF endpoints
 
 ### Out of Scope
@@ -56,7 +57,7 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 | Mandatory `Mineradora → Beneficiamento`, flexible skip-allowed routing afterward | Matches real *Pedra de São Thomé* commerce where domestic sales skip `Importadora` or go direct to `Loja` / `Consumidor final` | ✓ Good |
 | Two-party custody handoffs (sender initiates, receiver confirms) | Prevents unilateral false custody claims across company boundaries | ✓ Good |
 | Numeric-only certificate ID + Damm check digit, ink-stamped on 1 cm stone edge | Fits narrow 1 cm edge, avoids alphanumeric OCR confusion (`5/S`, `8/B`, `2/Z`, `0/D`), and catches single-digit/transposition errors immediately | — Pending |
-| Public lookup (no login) + `Consumidor final` claim/lock on delivery | Removes friction for buyer verification while flagging cloned ink-stamped numbers reused after delivery | — Pending |
+| Public lookup (no login) + `Consumidor final` claim/lock on delivery | Removes friction for buyer verification while flagging cloned ink-stamped numbers reused after delivery | ✓ Good |
 | `pt-BR` UI only in v1 | Focuses v1 delivery on core local chain adoption; defer i18n to v2 | — Pending |
 | Next.js 16 + Tailwind v4 + Vitest production workspace initialized in Phase 1 | Reuses `src/lib/damm/damm.ts`, `<canvas>` 1:6 cropper, and pluggable `OcrProvider` adapters directly across Phases 2–6 | ✓ Good |
 | Provisional 10-digit Damm code (`XXX-XXX-XXXX`, parameterized via `CERT_CODE_LENGTH`) + pluggable `OcrProvider` adapters | Keeps OCR provider (`google-vision`, `gemini`, `tesseract`) and digit length swappable until physical quarry photo benchmark confirms accuracy | — Pending |
@@ -79,4 +80,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-26 after Phase 5*
+*Last updated: 2026-11-26 after Phase 6 completion (v1.0 complete)*

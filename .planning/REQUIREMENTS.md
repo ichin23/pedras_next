@@ -50,10 +50,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Consumer Claim, Anti-Cloning & Provenance Document
 
-- [ ] **CLAIM-01**: Final B2B seller (`Beneficiamento`, `Distribuidora`, or `Loja` holding custody of a child certificate) can mark a lot as ready for consumer delivery (`mark_ready_for_claim`), generating a one-time Delivery Claim PIN to share on the receipt/invoice or via WhatsApp
-- [ ] **CLAIM-02**: `Consumidor final` can claim/lock a delivered certificate on `/verificar` by entering the seller-issued Delivery Claim PIN and passing Cloudflare Turnstile verification, transitioning it atomically (`UNIQUE` constraint) to `Reivindicado / Entregue`
-- [ ] **CLAIM-03**: Any subsequent public lookup of an already-claimed certificate displays a high-visibility duplicate/cloning warning banner (*"Certificado já reivindicado em [data] — possível clonagem"*)
-- [ ] **CLAIM-04**: Verified B2B actors and consumers can download a printable `pt-BR` PDF Origin Certificate (`Certificado de Origem`) summarizing the certificate ID, quarry origin, parent block lineage, verified custodial timeline, and current status
+- [x] **CLAIM-01**: Final B2B seller (`Beneficiamento`, `Distribuidora`, or `Loja` holding custody of a child certificate) can mark a lot as ready for consumer delivery (`mark_ready_for_claim`), generating a one-time Delivery Claim PIN to share on the receipt/invoice or via WhatsApp
+- [x] **CLAIM-02**: `Consumidor final` can claim/lock a delivered certificate on `/verificar` by entering the seller-issued Delivery Claim PIN and passing Cloudflare Turnstile verification, transitioning it atomically (`UNIQUE` constraint) to `Reivindicado / Entregue`
+- [x] **CLAIM-03**: Any subsequent public lookup of an already-claimed certificate displays a high-visibility duplicate/cloning warning banner (*"Certificado já reivindicado em [data] — possível clonagem"*)
+- [x] **CLAIM-04**: Verified B2B actors and consumers can download a printable `pt-BR` PDF Origin Certificate (`Certificado de Origem`) summarizing the certificate ID, quarry origin, parent block lineage, verified custodial timeline, and current status
 
 ## v2 Requirements
 
@@ -121,10 +121,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VERIF-02 | Phase 5 | Complete |
 | VERIF-03 | Phase 5 | Complete |
 | VERIF-04 | Phase 5 | Complete |
-| CLAIM-01 | Phase 6 | Pending |
-| CLAIM-02 | Phase 6 | Pending |
-| CLAIM-03 | Phase 6 | Pending |
-| CLAIM-04 | Phase 6 | Pending |
+| CLAIM-01 | Phase 6 | Complete |
+| CLAIM-02 | Phase 6 | Complete |
+| CLAIM-03 | Phase 6 | Complete |
+| CLAIM-04 | Phase 6 | Complete |
 
 **Coverage:**
 - v1 requirements: 27 total
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-26 after Phase 5 completion*
+*Last updated: 2026-11-26 after Phase 6 completion*
