@@ -68,10 +68,18 @@ describe('src/proxy.ts', () => {
     expect(mockGetSession).not.toHaveBeenCalled();
   });
 
-  it('allows unauthenticated public routes /, /entrar, and /cadastro-empresa without redirecting', async () => {
+  it('allows unauthenticated public routes /, /entrar, /cadastro-empresa, /verificar, /verificar/[code], and public BFF APIs without redirecting', async () => {
     mockGetClaims.mockResolvedValue({ data: null, error: null });
 
-    for (const publicPath of ['/', '/entrar', '/cadastro-empresa']) {
+    for (const publicPath of [
+      '/',
+      '/entrar',
+      '/cadastro-empresa',
+      '/verificar',
+      '/verificar/1234567894',
+      '/api/public/lookup',
+      '/api/ocr',
+    ]) {
       const response = await proxy(buildRequest(publicPath));
       expect(response.status).toBe(200);
       expect(response.headers.get('location')).toBeNull();
@@ -174,6 +182,10 @@ describe('src/proxy.ts', () => {
 
     expect(matcherRegex.test('/painel')).toBe(true);
     expect(matcherRegex.test('/admin/empresas')).toBe(true);
+    expect(matcherRegex.test('/verificar')).toBe(true);
+    expect(matcherRegex.test('/verificar/1234567894')).toBe(true);
+    expect(matcherRegex.test('/api/public/lookup')).toBe(true);
+    expect(matcherRegex.test('/api/ocr')).toBe(true);
     expect(matcherRegex.test('/')).toBe(true);
 
     expect(matcherRegex.test('/_next/static/chunks/main.js')).toBe(false);

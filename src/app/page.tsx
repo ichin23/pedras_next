@@ -5,6 +5,7 @@ import {
   Camera,
   LayoutDashboard,
   LogIn,
+  Search,
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
@@ -40,13 +41,22 @@ const CHAIN_STEPS = [
 
 const PORTAL_ACTIONS = [
   {
+    href: '/verificar',
+    title: 'Verificar Certificado (Consumidor final)',
+    description:
+      'Consulte a origem da Pedra de São Thomé por digitação numérica ou foto da borda de 1 cm sem login.',
+    cta: 'Verificar pedra agora',
+    icon: Search,
+    accent: 'emerald',
+  },
+  {
     href: '/cadastro-empresa',
     title: 'Solicitar Credenciamento',
     description:
       'Cadastre sua mineradora, serraria, importadora, distribuidora ou loja em formulário único.',
     cta: 'Iniciar cadastro',
     icon: Building2,
-    accent: 'emerald',
+    accent: 'neutral',
   },
   {
     href: '/entrar',
