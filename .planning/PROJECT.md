@@ -15,13 +15,14 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 - ✓ **Phase 2 — Company Vetting & Immutable Governance Ledger:** Central Admin can approve (with immutable role), reject (mandatory reason), suspend (mandatory reason), and reactivate companies across all 5 chain roles via `SECURITY DEFINER` PostgreSQL RPCs, `SELECT`-only RLS, live `companies.status = 'approved'` enforcement, `@supabase/ssr` + `src/proxy.ts` session hardening (`getUser()` in mutating actions), and append-only `chain_events` — Phase 2
 - ✓ **Phase 3 — Quarry Minting & Mandatory First-Hop Custody Handoff:** Approved `Mineradora` can mint non-sequential Feistel + Damm numeric block IDs (`XXX-XXX-XXXX`), print 1 cm stamp slips, retry idempotently on 3G (`idempotency_key`), and execute two-party custody transfers exclusively to approved `Beneficiamento` companies (`confirm`/`reject`/`cancel`) — Phase 3
 - ✓ **Phase 4 — Parent-Child Lot Splitting, Mass Balance & Downstream Routing:** Approved `Beneficiamento` can atomically batch-split blocks and sub-split child lots (`depth < 10`) under `SELECT ... FOR UPDATE` mass conservation and parameterized `[2200, 3100] kg/m³` quartzite density yield bounds (exempting irregular *caco*), inspect bounded `WITH RECURSIVE ... CYCLE` lineages, manually close out scrap remainders (`split_exhausted`), and execute forward skip-allowed B2B handoffs across `Beneficiamento`, `Importadora`, `Distribuidora`, and `Loja` while blocking unsplit raw quarry block transfers — Phase 4
+- ✓ **Phase 5 — Public Provenance Verification, Camera OCR & Retroactive Warnings:** Zero-login `/verificar` and `/verificar/[code]` public provenance lookup with instant Damm validation, rate-limited `/api/public/lookup` & `/api/ocr` BFFs (`@upstash/ratelimit` + `service_role`-only `lookup_certificate_public`), `OCR_PRIMARY_PROVIDER` fallback chain (`google-vision -> gemini -> tesseract`), shared `StoneEdgeOcrCapture` (`1:6` `< 300 KB` + mandatory 1-tap confirmation) across `/verificar` and `Confirmar Recebimento` (`CHAIN-05`), transparent `"Venda direta nacional — etapas intermediárias não aplicáveis"` badges, and Central Admin `GOV-05` retroactive public suspension warnings on un-delivered lots — Phase 5
 
 ### Active
 
-- [ ] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
-- [ ] Central Admin can toggle retroactive public suspension warnings on active un-delivered lots linked to a suspended company without deleting or altering historical events
+- [x] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
+- [x] Central Admin can toggle retroactive public suspension warnings on active un-delivered lots linked to a suspended company without deleting or altering historical events
 - [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers and generate a downloadable `pt-BR` PDF Origin Certificate (`Certificado de Origem`)
-- [ ] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail covering splits, downstream routing, and public lookup/claim BFF endpoints
+- [x] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail covering splits, downstream routing, and public lookup/claim BFF endpoints
 
 ### Out of Scope
 
@@ -78,4 +79,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 after Phase 4*
+*Last updated: 2026-11-26 after Phase 5*

@@ -18,7 +18,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **GOV-02**: Authenticated user session persists across browser refreshes via `@supabase/ssr` with Next.js `src/proxy.ts` cookie sync and `getUser()` verification on mutating Server Actions
 - [x] **GOV-03**: Central Admin can review pending company requests and approve or reject each company with an immutable assigned chain role (`Mineradora`, `Beneficiamento`, `Importadora`, `Distribuidora`, `Loja`)
 - [x] **GOV-04**: Central Admin can suspend or reactivate an existing company, immediately blocking new mints, splits, and outbound transfers via live PostgreSQL `companies.status = 'approved'` RLS/RPC checks
-- [ ] **GOV-05**: Central Admin can toggle a public retroactive suspension warning on active un-delivered lots associated with a suspended company without deleting or altering historical events
+- [x] **GOV-05**: Central Admin can toggle a public retroactive suspension warning on active un-delivered lots associated with a suspended company without deleting or altering historical events
 - [x] **GOV-06**: Every chain mutation (vetting, mint, transfer, split, claim, suspension) appends an immutable record to `chain_events` (`UPDATE`/`DELETE` blocked via `REVOKE` + trigger) executed exclusively through `SECURITY DEFINER` PostgreSQL RPCs with `SELECT`-only table RLS
 
 ### Origin Minting
@@ -33,7 +33,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CHAIN-02**: Current custodian can initiate a two-party transfer (`pending_transfer`) to a vetted downstream company and cancel it while pending, with at most one active pending transfer per certificate
 - [x] **CHAIN-03**: Designated receiving company can inspect incoming pending transfers and either confirm physical receipt (taking custody) or reject with a mandatory reason (returning custody to sender)
 - [x] **CHAIN-04**: Approved `Beneficiamento`, `Importadora`, and `Distribuidora` companies can transfer processed child certificates forward to any vetted downstream role (`Importadora`, `Distribuidora`, `Loja`), skipping inapplicable stages while blocking backward stage jumps in PostgreSQL
-- [ ] **CHAIN-05**: Receiving company operator can photograph the 1 cm ink-stamped certificate number inside `Confirmar Recebimento` (reusing the camera OCR + manual confirmation component) to verify physical stone identity against the incoming pending transfer
+- [x] **CHAIN-05**: Receiving company operator can photograph the 1 cm ink-stamped certificate number inside `Confirmar Recebimento` (reusing the camera OCR + manual confirmation component) to verify physical stone identity against the incoming pending transfer
 
 ### Lot Splitting & Mass Balance
 
@@ -43,10 +43,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Public Verification & Camera OCR
 
-- [ ] **VERIF-01**: Unauthenticated `Consumidor final` can open a mobile-first `pt-BR` public lookup page (`/verificar`) without logging in and type a numeric certificate ID (`inputMode="numeric"`) with instant client-side Damm check-digit feedback
-- [ ] **VERIF-02**: Public lookup queries exclusively through a rate-limited Next.js BFF Route Handler (`/api/public/lookup` with Upstash rate limiting and zero `anon` PostgREST table access) and displays authenticity status, origin `Mineradora`, parent-to-child lineage, verified company timeline, current custody stage, and any active retroactive suspension warning
-- [ ] **VERIF-03**: Public provenance timeline labels intentionally skipped domestic stages (*"Venda direta nacional — etapas intermediárias não aplicáveis"*) so direct sales read clearly as valid rather than incomplete
-- [ ] **VERIF-04**: Unauthenticated `Consumidor final` can capture or upload a photo of the 1 cm ink-stamped stone edge (`<input accept="image/*" capture="environment">` compatible with iOS Safari, Android Chrome, and WhatsApp WebView), crop it to a 1:6 strip on `<canvas>` (`< 300 KB` with canvas cleanup), send it to a rate-limited `/api/ocr` endpoint using the spike-selected OCR provider, and explicitly confirm/edit the extracted digits in 1 tap before lookup
+- [x] **VERIF-01**: Unauthenticated `Consumidor final` can open a mobile-first `pt-BR` public lookup page (`/verificar`) without logging in and type a numeric certificate ID (`inputMode="numeric"`) with instant client-side Damm check-digit feedback
+- [x] **VERIF-02**: Public lookup queries exclusively through a rate-limited Next.js BFF Route Handler (`/api/public/lookup` with Upstash rate limiting and zero `anon` PostgREST table access) and displays authenticity status, origin `Mineradora`, parent-to-child lineage, verified company timeline, current custody stage, and any active retroactive suspension warning
+- [x] **VERIF-03**: Public provenance timeline labels intentionally skipped domestic stages (*"Venda direta nacional — etapas intermediárias não aplicáveis"*) so direct sales read clearly as valid rather than incomplete
+- [x] **VERIF-04**: Unauthenticated `Consumidor final` can capture or upload a photo of the 1 cm ink-stamped stone edge (`<input accept="image/*" capture="environment">` compatible with iOS Safari, Android Chrome, and WhatsApp WebView), crop it to a 1:6 strip on `<canvas>` (`< 300 KB` with canvas cleanup), send it to a rate-limited `/api/ocr` endpoint using the spike-selected OCR provider, and explicitly confirm/edit the extracted digits in 1 tap before lookup
 
 ### Consumer Claim, Anti-Cloning & Provenance Document
 
@@ -104,7 +104,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GOV-02 | Phase 2 | Complete |
 | GOV-03 | Phase 2 | Complete |
 | GOV-04 | Phase 2 | Complete |
-| GOV-05 | Phase 5 | Pending |
+| GOV-05 | Phase 5 | Complete |
 | GOV-06 | Phase 2 | Complete |
 | MINT-01 | Phase 3 | Complete |
 | MINT-02 | Phase 3 | Complete |
@@ -113,14 +113,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CHAIN-02 | Phase 3 | Complete |
 | CHAIN-03 | Phase 3 | Complete |
 | CHAIN-04 | Phase 4 | Complete |
-| CHAIN-05 | Phase 5 | Pending |
+| CHAIN-05 | Phase 5 | Complete |
 | SPLIT-01 | Phase 4 | Complete |
 | SPLIT-02 | Phase 4 | Complete |
 | SPLIT-03 | Phase 4 | Complete |
-| VERIF-01 | Phase 5 | Pending |
-| VERIF-02 | Phase 5 | Pending |
-| VERIF-03 | Phase 5 | Pending |
-| VERIF-04 | Phase 5 | Pending |
+| VERIF-01 | Phase 5 | Complete |
+| VERIF-02 | Phase 5 | Complete |
+| VERIF-03 | Phase 5 | Complete |
+| VERIF-04 | Phase 5 | Complete |
 | CLAIM-01 | Phase 6 | Pending |
 | CLAIM-02 | Phase 6 | Pending |
 | CLAIM-03 | Phase 6 | Pending |
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after Phase 4 completion*
+*Last updated: 2026-11-26 after Phase 5 completion*
