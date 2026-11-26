@@ -9,6 +9,7 @@ import {
   Clock,
   Hammer,
   History,
+  KeyRound,
   LogOut,
   Scissors,
   ShieldCheck,
@@ -198,9 +199,9 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
             'Recebimento direto de Beneficiamento, Importadora ou Distribuidora sem etapas rígidas.',
         },
         {
-          title: 'Entrega final e PIN de reivindicação (Fase 6)',
+          title: 'Entrega final e PIN de reivindicação',
           detail:
-            'Liberação do lote para o Consumidor final registrar a reivindicação contra clonagem.',
+            'Liberação do lote com PIN único para o Consumidor final registrar a reivindicação contra clonagem.',
         },
       ];
   }
@@ -308,6 +309,7 @@ export default async function PainelPage() {
   let activeCustodyCount = 0;
   let pendingOutboundCount = 0;
   let pendingInboundCount = 0;
+  let readyForClaimCount = 0;
 
   if (company.status === 'approved') {
     const [
@@ -316,6 +318,7 @@ export default async function PainelPage() {
       custodyCountResult,
       pendingOutboundResult,
       pendingInboundResult,
+      readyClaimResult,
       certificateEventsResult,
     ] = await Promise.all([
       supabase
@@ -346,6 +349,11 @@ export default async function PainelPage() {
         .eq('to_company_id', company.id)
         .eq('status', 'pending'),
       supabase
+        .from('certificates')
+        .select('*', { count: 'exact', head: true })
+        .eq('current_custodian_company_id', company.id)
+        .eq('status', 'ready_for_claim'),
+      supabase
         .from('chain_events')
         .select('id, event_scope, event_type, metadata, created_at')
         .eq('event_scope', 'certificate')
@@ -357,6 +365,7 @@ export default async function PainelPage() {
     activeCustodyCount = custodyCountResult.count ?? 0;
     pendingOutboundCount = pendingOutboundResult.count ?? 0;
     pendingInboundCount = pendingInboundResult.count ?? 0;
+    readyForClaimCount = readyClaimResult.count ?? 0;
 
     recentEvents = [
       ...(companyEventsResult.data ?? []),
@@ -652,6 +661,18 @@ export default async function PainelPage() {
                       </span>
                     ) : null}
                   </Link>
+                  <Link
+                    href="/painel/entregas"
+                    className="inline-flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-[var(--stone-emerald)] bg-[var(--stone-surface)] px-5 py-3 text-base font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-50"
+                  >
+                    <KeyRound className="h-5 w-5" aria-hidden="true" />
+                    <span>Entregas ao Consumidor (PIN)</span>
+                    {readyForClaimCount > 0 ? (
+                      <span className="rounded-full bg-[var(--stone-emerald)] px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">
+                        {readyForClaimCount}
+                      </span>
+                    ) : null}
+                  </Link>
                 </div>
               ) : null}
 
@@ -675,6 +696,20 @@ export default async function PainelPage() {
                       </span>
                     ) : null}
                   </Link>
+                  {company.role === 'distribuidora' || company.role === 'loja' ? (
+                    <Link
+                      href="/painel/entregas"
+                      className="inline-flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-[var(--stone-emerald)] bg-[var(--stone-surface)] px-5 py-3 text-base font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-50"
+                    >
+                      <KeyRound className="h-5 w-5" aria-hidden="true" />
+                      <span>Entregas ao Consumidor (PIN)</span>
+                      {readyForClaimCount > 0 ? (
+                        <span className="rounded-full bg-[var(--stone-emerald)] px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">
+                          {readyForClaimCount}
+                        </span>
+                      ) : null}
+                    </Link>
+                  ) : null}
                 </div>
               ) : null}
             </CardContent>

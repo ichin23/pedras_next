@@ -11,8 +11,10 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  FileDown,
   History,
   Inbox,
+  KeyRound,
   PackageCheck,
   RefreshCw,
   Route,
@@ -1396,6 +1398,29 @@ export function CustodyTransferConsole({
                           Origem: {originDisplay.name}
                           {cert.quarry_lot_ref ? ` • Lote ${cert.quarry_lot_ref}` : ''}
                         </p>
+                        {cert.depth >= 1 ? (
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <a
+                              href={`/api/public/certificate-pdf/${cert.certificate_code}`}
+                              download={`certificado-origem-${cert.certificate_code}.pdf`}
+                              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-border)] bg-white px-3 py-1.5 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--stone-elevated)]"
+                            >
+                              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                              Baixar Certificado PDF
+                            </a>
+                            {company.role === 'beneficiamento' ||
+                            company.role === 'distribuidora' ||
+                            company.role === 'loja' ? (
+                              <Link
+                                href="/painel/entregas"
+                                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--stone-emerald)]/40 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[var(--stone-emerald-strong)] hover:bg-emerald-100"
+                              >
+                                <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                                Entregar ao Consumidor (PIN)
+                              </Link>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </li>
                     );
                   })}

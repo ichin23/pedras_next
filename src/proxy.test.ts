@@ -64,7 +64,13 @@ describe('src/proxy.ts', () => {
       'http://localhost:3000/entrar?next=%2Fadmin%2Fempresas%3Fstatus%3Dpending',
     );
 
-    expect(mockGetClaims).toHaveBeenCalledTimes(2);
+    const entregasRes = await proxy(buildRequest('/painel/entregas'));
+    expect(entregasRes.status).toBe(307);
+    expect(entregasRes.headers.get('location')).toBe(
+      'http://localhost:3000/entrar?next=%2Fpainel%2Fentregas',
+    );
+
+    expect(mockGetClaims).toHaveBeenCalledTimes(3);
     expect(mockGetSession).not.toHaveBeenCalled();
   });
 
@@ -78,6 +84,8 @@ describe('src/proxy.ts', () => {
       '/verificar',
       '/verificar/1234567894',
       '/api/public/lookup',
+      '/api/public/claim',
+      '/api/public/certificate-pdf/1234567894',
       '/api/ocr',
     ]) {
       const response = await proxy(buildRequest(publicPath));

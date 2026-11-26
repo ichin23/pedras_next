@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowLeftRight, Hammer, Scissors } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Hammer, KeyRound, Scissors } from 'lucide-react';
 import {
   CustodyTransferConsole,
   type CounterpartySummary,
@@ -109,6 +109,18 @@ export default async function TransferirCustodiaPage() {
           >
             <Scissors className="h-4 w-4" aria-hidden="true" />
             Desdobrar Blocos
+          </Link>
+        ) : null}
+
+        {ctx.company.role === 'beneficiamento' ||
+        ctx.company.role === 'distribuidora' ||
+        ctx.company.role === 'loja' ? (
+          <Link
+            href="/painel/entregas"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-emerald)]/40 bg-emerald-50 px-4 py-2 text-sm font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-100"
+          >
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
+            Entregas ao Consumidor (PIN)
           </Link>
         ) : null}
       </nav>

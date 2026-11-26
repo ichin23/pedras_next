@@ -60,10 +60,14 @@ describe('Mint validation schema and pt-BR dictionaries (src/lib/validation/mint
     ]);
 
     expect(Object.keys(CERTIFICATE_EVENT_LABELS).sort()).toEqual([
+      'certificate_claim_cancelled',
+      'certificate_claim_pin_reissued',
       'certificate_minted',
+      'certificate_ready_for_claim',
       'certificate_remainder_closed',
       'certificate_split',
       'certificate_split_child_minted',
+      'consumer_claimed',
       'transfer_cancelled',
       'transfer_confirmed',
       'transfer_initiated',

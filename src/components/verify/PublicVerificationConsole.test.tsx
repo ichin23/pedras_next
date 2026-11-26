@@ -463,6 +463,89 @@ describe('PublicVerificationConsole', () => {
     });
   });
 
+  it('supports CLAIM-02 consumer claim with Turnstile, CLAIM-03 anti-cloning banner, and CLAIM-04 PDF download', async () => {
+    const readyLot = buildFoundPayload({
+      certificate: {
+        ...buildFoundPayload().certificate,
+        status: 'ready_for_claim',
+      },
+      claim_info: {
+        is_claimed: false,
+        is_ready_for_claim: true,
+        claim_ready_at: '2026-11-26T09:00:00Z',
+        claimed_at: null,
+        seller_company: buildFoundPayload().current_custodian,
+      },
+    });
+
+    const claimedRefreshed = buildFoundPayload({
+      certificate: {
+        ...buildFoundPayload().certificate,
+        status: 'claimed',
+        current_stage: 'consumidor_final',
+      },
+      claim_info: {
+        is_claimed: true,
+        is_ready_for_claim: false,
+        claim_ready_at: '2026-11-26T09:00:00Z',
+        claimed_at: '2026-11-26T13:15:00Z',
+        seller_company: buildFoundPayload().current_custodian,
+      },
+    });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        reason: 'claimed',
+        certificate_code: CHILD_CODE,
+        claimed_at: '2026-11-26T13:15:00Z',
+        lookup: claimedRefreshed,
+      }),
+    });
+
+    render(
+      <PublicVerificationConsole
+        initialCode={CHILD_CODE}
+        initialResult={readyLot}
+        certCodeLength={10}
+      />,
+    );
+
+    expect(screen.getByTestId('download-origin-pdf-link')).toHaveAttribute(
+      'href',
+      `/api/public/certificate-pdf/${CHILD_CODE}`,
+    );
+
+    const claimCard = screen.getByTestId('consumer-claim-card');
+    expect(claimCard).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/PIN de Entrega \(6 dígitos\)/i), {
+      target: { value: '482910' },
+    });
+    fireEvent.click(screen.getByLabelText(/Confirmar verificação antibot Turnstile/i));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirmar Entrega e Travar Certificado/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/public/claim',
+        expect.objectContaining({
+          method: 'POST',
+        }),
+      );
+      expect(screen.getByTestId('claim-success-banner')).toBeInTheDocument();
+      expect(screen.getByTestId('already-claimed-warning-banner')).toHaveTextContent(
+        /Certificado já reivindicado em/i,
+      );
+      expect(screen.getByTestId('already-claimed-warning-banner')).toHaveTextContent(
+        /possível clonagem/i,
+      );
+    });
+  });
+
   it('keeps PublicVerificationConsole strictly browser-safe and pins America/Sao_Paulo timezone', () => {
     const source = fs.readFileSync(
       path.join(process.cwd(), 'src/components/verify/PublicVerificationConsole.tsx'),

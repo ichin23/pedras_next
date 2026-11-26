@@ -2,13 +2,17 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
+import { Turnstile } from '@marsidev/react-turnstile';
 import {
   AlertTriangle,
   ArrowRight,
   Camera,
   CheckCircle2,
   Clock,
+  FileDown,
   GitBranch,
+  KeyRound,
+  Lock,
   MapPin,
   Search,
   ShieldAlert,
@@ -31,6 +35,7 @@ import {
   isValidDamm,
   normalizeCertificateDigits,
 } from '@/lib/damm/damm';
+import { normalizeDeliveryPin } from '@/lib/validation/claim';
 import { COMPANY_ROLE_LABELS } from '@/lib/validation/governance';
 import { CERTIFICATE_EVENT_LABELS, CERTIFICATE_STATUS_LABELS, CHAIN_STAGE_LABELS } from '@/lib/validation/mint';
 import {
@@ -45,7 +50,10 @@ export interface PublicVerificationConsoleProps {
   initialCode?: string;
   initialResult?: PublicLookupResult | null;
   certCodeLength?: number;
+  turnstileSiteKey?: string;
 }
+
+const LOCAL_TURNSTILE_BYPASS_TOKEN = 'dev-turnstile-ok';
 
 const BRT_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -130,8 +138,11 @@ export function PublicVerificationConsole({
   initialCode = '',
   initialResult = null,
   certCodeLength,
+  turnstileSiteKey,
 }: PublicVerificationConsoleProps) {
   const activeCodeLength = certCodeLength ?? getCertCodeLength();
+  const effectiveSiteKey =
+    (turnstileSiteKey ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 
   const normalizedInitial = normalizeCertificateDigits(initialCode).slice(0, activeCodeLength);
   const [codeInput, setCodeInput] = useState(
@@ -145,17 +156,29 @@ export function PublicVerificationConsole({
   const [prevInitialCode, setPrevInitialCode] = useState(initialCode);
   const [prevInitialResult, setPrevInitialResult] = useState(initialResult);
   const [lookupResult, setLookupResult] = useState<PublicLookupResult | null>(initialResult);
+  const [claimPin, setClaimPin] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [isClaimSubmitting, setIsClaimSubmitting] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [justClaimedCode, setJustClaimedCode] = useState<string | null>(null);
 
   if (initialCode !== prevInitialCode) {
     setPrevInitialCode(initialCode);
     const clean = normalizeCertificateDigits(initialCode).slice(0, activeCodeLength);
     setCodeInput(clean ? formatCertificateCode(clean) : '');
+    setClaimPin('');
+    setTurnstileToken('');
+    setClaimError(null);
+    setJustClaimedCode(null);
   }
 
   if (initialResult !== prevInitialResult) {
     setPrevInitialResult(initialResult);
     setLookupResult(initialResult);
     setErrorMessage(initialResult && !initialResult.found ? initialResult.message : null);
+    setClaimPin('');
+    setTurnstileToken('');
+    setClaimError(null);
   }
 
   const digits = normalizeCertificateDigits(codeInput).slice(0, activeCodeLength);
@@ -240,6 +263,85 @@ export function PublicVerificationConsole({
     setCodeInput(formatCertificateCode(confirmedDigits));
     setIsCameraOpen(false);
     await executeLookup(confirmedDigits);
+  }
+
+  async function handleConsumerClaimSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    if (!foundData) {
+      return;
+    }
+    event.preventDefault();
+    const cleanPin = normalizeDeliveryPin(claimPin);
+    if (cleanPin.length !== 6) {
+      setClaimError('Informe o PIN de entrega com exatamente 6 dígitos numéricos.');
+      return;
+    }
+    if (!turnstileToken.trim()) {
+      setClaimError('Confirme a verificação de segurança Turnstile antes de reivindicar.');
+      return;
+    }
+
+    setIsClaimSubmitting(true);
+    setClaimError(null);
+
+    try {
+      const response = await fetch('/api/public/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          code: foundData.certificate.certificate_code,
+          pin: cleanPin,
+          turnstileToken,
+        }),
+      });
+
+      const body = (await response.json().catch(() => null)) as
+        | {
+            ok?: boolean;
+            error?: string;
+            claimed_at?: string | null;
+            lookup?: unknown;
+          }
+        | null;
+
+      if (!response.ok || !body?.ok) {
+        setClaimError(
+          body?.error ?? 'Não foi possível concluir a reivindicação do certificado.',
+        );
+        return;
+      }
+
+      setJustClaimedCode(foundData.certificate.certificate_code);
+      setClaimPin('');
+      setTurnstileToken('');
+
+      if (body.lookup) {
+        const refreshed = parsePublicLookupRpcPayload(body.lookup);
+        if (refreshed.found) {
+          setLookupResult(refreshed);
+          return;
+        }
+      }
+
+      setLookupResult({
+        ...foundData,
+        certificate: {
+          ...foundData.certificate,
+          status: 'claimed',
+          current_stage: 'consumidor_final',
+        },
+        retroactive_warnings: [],
+        claim_info: {
+          ...foundData.claim_info,
+          is_claimed: true,
+          is_ready_for_claim: false,
+          claimed_at: body.claimed_at ?? new Date().toISOString(),
+        },
+      });
+    } catch {
+      setClaimError('Falha de conexão ao registrar a reivindicação. Tente novamente.');
+    } finally {
+      setIsClaimSubmitting(false);
+    }
   }
 
   const foundData = lookupResult && lookupResult.found ? lookupResult : null;
@@ -339,6 +441,55 @@ export function PublicVerificationConsole({
 
       {foundData ? (
         <div className="flex flex-col gap-5">
+          {/* 0. Aviso de sucesso imediato após reivindicação nesta sessão */}
+          {justClaimedCode === foundData.certificate.certificate_code ? (
+            <section
+              data-testid="claim-success-banner"
+              className="rounded-2xl border-2 border-emerald-700 bg-emerald-50 p-5 text-emerald-950 shadow-sm"
+            >
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-800" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h2 className="text-lg font-extrabold">
+                    Reivindicação confirmada com sucesso! Certificado travado contra clonagem.
+                  </h2>
+                  <p className="text-sm text-emerald-900">
+                    Este código agora exibe alerta permanente de reutilização em qualquer nova
+                    consulta pública e já consta no Certificado de Origem em PDF.
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {/* 0b. Alerta Anti-Clonagem CLAIM-03 quando já reivindicado */}
+          {foundData.certificate.status === 'claimed' || foundData.claim_info.is_claimed ? (
+            <section
+              role="alert"
+              data-testid="already-claimed-warning-banner"
+              aria-label="Alerta de certificado já reivindicado e possível clonagem"
+              className="rounded-2xl border-2 border-red-600 bg-red-50 p-5 text-red-950 shadow-sm"
+            >
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-extrabold text-red-950">
+                    Certificado já reivindicado em{' '}
+                    {formatBrtTimestamp(
+                      foundData.claim_info.claimed_at ?? foundData.certificate.updated_at,
+                    )}{' '}
+                    — possível clonagem
+                  </h2>
+                  <p className="text-sm font-medium text-red-900">
+                    Este código já teve a entrega final travada por um comprador anterior. Caso você
+                    esteja adquirindo um lote novo com este mesmo número carimbado, recuse o
+                    material e exija nova verificação de procedência.
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
           {/* 1. Alerta GOV-05 de Suspensão Retroativa */}
           {foundData.retroactive_warnings.length > 0 ? (
             <section
@@ -418,9 +569,112 @@ export function PublicVerificationConsole({
                   </div>
                   <h2 className="text-lg font-extrabold">{authBanner.title}</h2>
                   <p className="text-sm leading-relaxed">{authBanner.description}</p>
+                  <div className="pt-2">
+                    <a
+                      data-testid="download-origin-pdf-link"
+                      href={`/api/public/certificate-pdf/${foundData.certificate.certificate_code}`}
+                      download={`certificado-origem-${foundData.certificate.certificate_code}.pdf`}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-stone-900/15 bg-white px-4 py-2 text-xs font-extrabold text-stone-900 shadow-xs transition hover:bg-stone-100"
+                    >
+                      <FileDown className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+                      Baixar Certificado de Origem (PDF)
+                    </a>
+                  </div>
                 </div>
               </div>
             </section>
+          ) : null}
+
+          {/* 2b. Reivindicação de Entrega pelo Consumidor Final (CLAIM-02) */}
+          {foundData.certificate.status === 'ready_for_claim' ? (
+            <Card data-testid="consumer-claim-card" className="border-emerald-700/40 bg-emerald-50/40">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-emerald-950">
+                  <Lock className="h-5 w-5 text-emerald-800" aria-hidden="true" />
+                  Reivindicar Entrega e Travar Certificado (Consumidor Final)
+                </CardTitle>
+                <CardDescription>
+                  Lote liberado pelo fornecedor em{' '}
+                  {formatBrtTimestamp(foundData.claim_info.claim_ready_at)}. Digite o PIN único de
+                  6 dígitos fornecido na compra para registrar o bloqueio definitivo contra clonagem.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleConsumerClaimSubmit} className="space-y-4" noValidate>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="consumer-claim-pin"
+                      className="block text-sm font-bold text-stone-900"
+                    >
+                      PIN de Entrega (6 dígitos)
+                    </label>
+                    <input
+                      id="consumer-claim-pin"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      placeholder="000000"
+                      value={claimPin}
+                      onChange={(e) => {
+                        setClaimPin(normalizeDeliveryPin(e.target.value));
+                        setClaimError(null);
+                      }}
+                      className="min-h-12 w-full max-w-xs rounded-xl border-2 border-stone-300 bg-white px-4 font-mono text-2xl font-extrabold tracking-[0.25em] text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-hidden"
+                    />
+                  </div>
+
+                  {effectiveSiteKey ? (
+                    <div className="pt-1">
+                      <Turnstile
+                        siteKey={effectiveSiteKey}
+                        onSuccess={(token) => {
+                          setTurnstileToken(token);
+                          setClaimError(null);
+                        }}
+                        onExpire={() => setTurnstileToken('')}
+                        onError={() => setTurnstileToken('')}
+                      />
+                    </div>
+                  ) : (
+                    <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs font-bold text-stone-800">
+                      <input
+                        type="checkbox"
+                        checked={turnstileToken === LOCAL_TURNSTILE_BYPASS_TOKEN}
+                        onChange={(e) => {
+                          setTurnstileToken(
+                            e.target.checked ? LOCAL_TURNSTILE_BYPASS_TOKEN : '',
+                          );
+                          setClaimError(null);
+                        }}
+                        className="h-4 w-4 accent-emerald-700"
+                      />
+                      <span>Confirmar verificação antibot Turnstile</span>
+                    </label>
+                  )}
+
+                  {claimError ? (
+                    <div
+                      role="alert"
+                      data-testid="claim-error-alert"
+                      className="flex items-start gap-2 rounded-xl border-2 border-red-300 bg-red-50 p-3.5 text-sm font-semibold text-red-900"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{claimError}</span>
+                    </div>
+                  ) : null}
+
+                  <div>
+                    <Button type="submit" size="lg" disabled={isClaimSubmitting}>
+                      <KeyRound className="h-4 w-4" aria-hidden="true" />
+                      {isClaimSubmitting
+                        ? 'Registrando reivindicação...'
+                        : 'Confirmar Entrega e Travar Certificado'}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
           ) : null}
 
           {/* 3. Origem na Jazida e Linhagem de Blocos */}
