@@ -32,14 +32,14 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CHAIN-01**: Approved `Mineradora` can initiate a custody transfer of a minted raw block **only** to an approved `Beneficiamento` company (mandatory `Mineradora → Beneficiamento` first hop enforced in PostgreSQL)
 - [x] **CHAIN-02**: Current custodian can initiate a two-party transfer (`pending_transfer`) to a vetted downstream company and cancel it while pending, with at most one active pending transfer per certificate
 - [x] **CHAIN-03**: Designated receiving company can inspect incoming pending transfers and either confirm physical receipt (taking custody) or reject with a mandatory reason (returning custody to sender)
-- [ ] **CHAIN-04**: Approved `Beneficiamento`, `Importadora`, and `Distribuidora` companies can transfer processed child certificates forward to any vetted downstream role (`Importadora`, `Distribuidora`, `Loja`), skipping inapplicable stages while blocking backward stage jumps in PostgreSQL
+- [x] **CHAIN-04**: Approved `Beneficiamento`, `Importadora`, and `Distribuidora` companies can transfer processed child certificates forward to any vetted downstream role (`Importadora`, `Distribuidora`, `Loja`), skipping inapplicable stages while blocking backward stage jumps in PostgreSQL
 - [ ] **CHAIN-05**: Receiving company operator can photograph the 1 cm ink-stamped certificate number inside `Confirmar Recebimento` (reusing the camera OCR + manual confirmation component) to verify physical stone identity against the incoming pending transfer
 
 ### Lot Splitting & Mass Balance
 
-- [ ] **SPLIT-01**: Approved `Beneficiamento` holding confirmed custody of a parent block can split it into one or more linked child certificates, each minted with a fresh non-sequential numeric Damm-checked ID inheriting `parent_id` and materialized `root_id` (origin `Mineradora`)
-- [ ] **SPLIT-02**: Lot splitting executes inside a single row-locked (`SELECT ... FOR UPDATE`) PostgreSQL transaction enforcing mass conservation (`sum(children_weight_kg) + declared_waste_kg <= parent_initial_weight_kg`) and physical quartzite density/thickness yield sanity bounds, rejecting concurrent double-splits or over-allocation
-- [ ] **SPLIT-03**: `Beneficiamento` operator sees a live `Saldo do Bloco` gauge (`Alocado + Perda declarada vs. Capacidade`) during splitting and can explicitly close out negligible unmarketable scrap remainders
+- [x] **SPLIT-01**: Approved `Beneficiamento` holding confirmed custody of a parent block can split it into one or more linked child certificates, each minted with a fresh non-sequential numeric Damm-checked ID inheriting `parent_id` and materialized `root_id` (origin `Mineradora`)
+- [x] **SPLIT-02**: Lot splitting executes inside a single row-locked (`SELECT ... FOR UPDATE`) PostgreSQL transaction enforcing mass conservation (`sum(children_weight_kg) + declared_waste_kg <= parent_initial_weight_kg`) and physical quartzite density/thickness yield sanity bounds, rejecting concurrent double-splits or over-allocation
+- [x] **SPLIT-03**: `Beneficiamento` operator sees a live `Saldo do Bloco` gauge (`Alocado + Perda declarada vs. Capacidade`) during splitting and can explicitly close out negligible unmarketable scrap remainders
 
 ### Public Verification & Camera OCR
 
@@ -112,11 +112,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CHAIN-01 | Phase 3 | Complete |
 | CHAIN-02 | Phase 3 | Complete |
 | CHAIN-03 | Phase 3 | Complete |
-| CHAIN-04 | Phase 4 | Pending |
+| CHAIN-04 | Phase 4 | Complete |
 | CHAIN-05 | Phase 5 | Pending |
-| SPLIT-01 | Phase 4 | Pending |
-| SPLIT-02 | Phase 4 | Pending |
-| SPLIT-03 | Phase 4 | Pending |
+| SPLIT-01 | Phase 4 | Complete |
+| SPLIT-02 | Phase 4 | Complete |
+| SPLIT-03 | Phase 4 | Complete |
 | VERIF-01 | Phase 5 | Pending |
 | VERIF-02 | Phase 5 | Pending |
 | VERIF-03 | Phase 5 | Pending |
@@ -133,4 +133,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-25*
-*Last updated: 2026-11-25 after Phase 3 completion*
+*Last updated: 2026-11-25 after Phase 4 completion*

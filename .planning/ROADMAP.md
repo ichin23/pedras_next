@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike** - Benchmark smartphone OCR accuracy on >=30 real 1 cm quartzite edge photos and lock the physical ink-stamp spec (completed 2026-11-25)
 - [x] **Phase 2: Company Onboarding, Auth Hardening & Central Admin Vetting** - Deliver DB-enforced company vetting, immutable `chain_events` ledger, and SSR session security (completed 2026-11-25)
 - [x] **Phase 3: Quarry Origin Minting & Mandatory First-Hop Custody Handoff** - Enable `Mineradora` Damm-checked block minting, idempotent 3G RPCs, and two-party `Mineradora → Beneficiamento` handoffs (completed 2026-11-25)
-- [ ] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers
+- [x] **Phase 4: Parent-Child Lot Splitting, Mass Balance & Downstream Routing** - Enforce row-locked mass-conserving `Beneficiamento` splitting and forward-only skip-allowed B2B transfers (completed 2026-11-25)
 - [ ] **Phase 5: Public Provenance Verification, Camera OCR & Retroactive Warnings** - Launch zero-login `/verificar` lookup, spike-selected `/api/ocr` capture, receiving-dock OCR matching, and admin suspension warnings
 - [ ] **Phase 6: Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF** - Enable PIN-gated consumer delivery locks, duplicate/clone banners, and printable `pt-BR` PDF Origin Certificates
 
@@ -85,8 +85,13 @@ Plans:
   2. Splitting executes inside a single row-locked (`SELECT ... FOR UPDATE`) PostgreSQL transaction enforcing mass conservation (`sum(children_weight_kg) + declared_waste_kg <= parent_initial_weight_kg`) and quartzite density/thickness yield sanity bounds, rejecting concurrent double-splits or over-allocation.
   3. The `Beneficiamento` operator sees a live `Saldo do Bloco` gauge (`Alocado + Perda declarada vs. Capacidade`) during splitting and can explicitly close out negligible unmarketable scrap remainders.
   4. Approved `Beneficiamento`, `Importadora`, and `Distribuidora` companies can transfer processed child certificates forward via two-party handoffs to any vetted downstream role (`Importadora`, `Distribuidora`, or `Loja`), skipping inapplicable stages while PostgreSQL blocks backward stage jumps.
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 04-01-PLAN.md — Migrations `0007`–`0008` (`stone_yield_params`, `certificate_splits`, hardened `initiate_transfer`, `split_certificate`, `close_certificate_remainder`, `get_certificate_lineage`), `seed.sql` (`Importadora`), `pgTAP` & SQL invariant tests
+- [x] 04-02-PLAN.md — `requireApprovedCompanyRole`, `database.types.ts`, isomorphic `split.ts` & `transfer.ts`, `/painel/desdobrar` & `/painel/transferir` Server Actions
+- [x] 04-03-PLAN.md — `/painel/desdobrar` (`BeneficiamentoSplitConsole`), generalized 5-role `/painel/transferir` (`CustodyTransferConsole`), updated `/painel`, and RTL suites
 
 ### Phase 5: Public Provenance Verification, Camera OCR & Retroactive Warnings
 **Goal:** As a consumer or dock operator, I want to look up certificates manually or via 1 cm stone-edge photo OCR, so that I can verify origin lineage and active alerts without logging in.
@@ -98,8 +103,13 @@ Plans:
   2. Public lookups route exclusively through a rate-limited BFF (`/api/public/lookup`, zero `anon` PostgREST table access) and display authenticity status, origin `Mineradora`, parent-to-child lineage, verified company timeline, current custody stage, and clear badges for intentionally skipped domestic stages (*"Venda direta nacional — etapas intermediárias não aplicáveis"*).
   3. Central Admin can toggle a public retroactive suspension warning on active un-delivered lots linked to a suspended company without altering historical `chain_events`, and affected `/verificar` lookups surface that warning clearly.
   4. Both an unauthenticated consumer on `/verificar` and a receiving operator inside `Confirmar Recebimento` can photograph a 1 cm ink-stamped stone edge (iOS Safari, Android Chrome, WhatsApp WebView), have it cropped (`< 300 KB`) and extracted via the spike-selected `/api/ocr` provider, and confirm or edit the digits in 1 tap before lookup or receipt matching.
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 04-01-PLAN.md — Migrations `0007`–`0008` (`stone_yield_params`, `certificate_splits`, hardened `initiate_transfer`, `split_certificate`, `close_certificate_remainder`, `get_certificate_lineage`), `seed.sql` (`Importadora`), `pgTAP` & SQL invariant tests
+- [x] 04-02-PLAN.md — `requireApprovedCompanyRole`, `database.types.ts`, isomorphic `split.ts` & `transfer.ts`, `/painel/desdobrar` & `/painel/transferir` Server Actions
+- [x] 04-03-PLAN.md — `/painel/desdobrar` (`BeneficiamentoSplitConsole`), generalized 5-role `/painel/transferir` (`CustodyTransferConsole`), updated `/painel`, and RTL suites
 
 ### Phase 6: Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF
 **Goal:** As a final seller and Consumidor final, I want to lock delivered lots with a Claim PIN and download a PDF origin certificate, so that reused stamp numbers trigger clone warnings.
@@ -111,8 +121,13 @@ Plans:
   2. A `Consumidor final` can claim/lock a delivered certificate on `/verificar` by entering the seller-issued Delivery Claim PIN and passing Cloudflare Turnstile verification, transitioning it atomically (`UNIQUE` constraint) to `Reivindicado / Entregue`.
   3. Any subsequent public lookup of an already-claimed certificate displays a high-visibility duplicate/cloning warning banner (*"Certificado já reivindicado em [data] — possível clonagem"*).
   4. Verified B2B actors and consumers can download a printable `pt-BR` PDF Origin Certificate (`Certificado de Origem`) summarizing the certificate ID, quarry origin, parent block lineage, verified custodial timeline, and current status.
-**Plans**: TBD
+**Plans**: 3 plans
 **UI hint**: yes
+
+Plans:
+- [x] 04-01-PLAN.md — Migrations `0007`–`0008` (`stone_yield_params`, `certificate_splits`, hardened `initiate_transfer`, `split_certificate`, `close_certificate_remainder`, `get_certificate_lineage`), `seed.sql` (`Importadora`), `pgTAP` & SQL invariant tests
+- [x] 04-02-PLAN.md — `requireApprovedCompanyRole`, `database.types.ts`, isomorphic `split.ts` & `transfer.ts`, `/painel/desdobrar` & `/painel/transferir` Server Actions
+- [x] 04-03-PLAN.md — `/painel/desdobrar` (`BeneficiamentoSplitConsole`), generalized 5-role `/painel/transferir` (`CustodyTransferConsole`), updated `/painel`, and RTL suites
 
 ## Progress
 
@@ -124,6 +139,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Empirical 1 cm Stone-Edge OCR & Physical Stamp Spike | 3/3 | Complete | 2026-11-25 |
 | 2. Company Onboarding, Auth Hardening & Central Admin Vetting | 3/3 | Complete | 2026-11-25 |
 | 3. Quarry Origin Minting & Mandatory First-Hop Custody Handoff | 3/3 | Complete | 2026-11-25 |
-| 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 0/TBD | Not started | - |
+| 4. Parent-Child Lot Splitting, Mass Balance & Downstream Routing | 3/3 | Complete | 2026-11-25 |
 | 5. Public Provenance Verification, Camera OCR & Retroactive Warnings | 0/TBD | Not started | - |
 | 6. Consumer Delivery Claim, Anti-Cloning Alerts & Origin Certificate PDF | 0/TBD | Not started | - |

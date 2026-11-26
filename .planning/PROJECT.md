@@ -14,13 +14,13 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 
 - ✓ **Phase 2 — Company Vetting & Immutable Governance Ledger:** Central Admin can approve (with immutable role), reject (mandatory reason), suspend (mandatory reason), and reactivate companies across all 5 chain roles via `SECURITY DEFINER` PostgreSQL RPCs, `SELECT`-only RLS, live `companies.status = 'approved'` enforcement, `@supabase/ssr` + `src/proxy.ts` session hardening (`getUser()` in mutating actions), and append-only `chain_events` — Phase 2
 - ✓ **Phase 3 — Quarry Minting & Mandatory First-Hop Custody Handoff:** Approved `Mineradora` can mint non-sequential Feistel + Damm numeric block IDs (`XXX-XXX-XXXX`), print 1 cm stamp slips, retry idempotently on 3G (`idempotency_key`), and execute two-party custody transfers exclusively to approved `Beneficiamento` companies (`confirm`/`reject`/`cancel`) — Phase 3
+- ✓ **Phase 4 — Parent-Child Lot Splitting, Mass Balance & Downstream Routing:** Approved `Beneficiamento` can atomically batch-split blocks and sub-split child lots (`depth < 10`) under `SELECT ... FOR UPDATE` mass conservation and parameterized `[2200, 3100] kg/m³` quartzite density yield bounds (exempting irregular *caco*), inspect bounded `WITH RECURSIVE ... CYCLE` lineages, manually close out scrap remainders (`split_exhausted`), and execute forward skip-allowed B2B handoffs across `Beneficiamento`, `Importadora`, `Distribuidora`, and `Loja` while blocking unsplit raw quarry block transfers — Phase 4
 
 ### Active
 
-- [ ] Vetted `Beneficiamento` can split a received parent block into linked child certificates with new numeric Damm-checked IDs while recording quantity/area/weight accounting against the parent block
-- [ ] Downstream vetted companies (`Importadora`, `Distribuidora`, `Loja`) can advance child certificates forward along flexible valid routes (`Beneficiamento` → any downstream stage, skipping inapplicable stages) using two-party handoffs
 - [ ] Public verification page (`pt-BR`, no login required) lets a `Consumidor final` photograph the 1 cm ink-stamped certificate number (OCR) or type it manually (with instant Damm check-digit validation) to view authenticity, parent quarry lineage, verified companies, and chain progress
-- [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers
+- [ ] Central Admin can toggle retroactive public suspension warnings on active un-delivered lots linked to a suspended company without deleting or altering historical events
+- [ ] `Consumidor final` can claim/lock a certificate upon final delivery so subsequent lookups flag duplicate or cloned ink-stamped numbers and generate a downloadable `pt-BR` PDF Origin Certificate (`Certificado de Origem`)
 - [ ] Strict Supabase Row-Level Security (RLS) and append-only chain event audit trail covering splits, downstream routing, and public lookup/claim BFF endpoints
 
 ### Out of Scope
@@ -51,8 +51,8 @@ A final consumer (`Consumidor final`) can verify that a physical stone genuinely
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Central Admin vets every participating company | Prevents dishonest actors from self-registering as a fake `Mineradora` or `Beneficiamento` and minting counterfeit certificates | ✓ Good |
-| Parent-to-child splitting at `Beneficiamento` with quantity/area/weight tracking | Tracks cut slabs/lots back to the originating quarry block while guarding against cloning one genuine block into unlimited fake children | — Pending |
-| Mandatory `Mineradora → Beneficiamento`, flexible skip-allowed routing afterward | Matches real *Pedra de São Thomé* commerce where domestic sales skip `Importadora` or go direct to `Loja` / `Consumidor final` | — Pending |
+| Parent-to-child splitting at `Beneficiamento` with quantity/area/weight tracking | Tracks cut slabs/lots back to the originating quarry block while guarding against cloning one genuine block into unlimited fake children | ✓ Good |
+| Mandatory `Mineradora → Beneficiamento`, flexible skip-allowed routing afterward | Matches real *Pedra de São Thomé* commerce where domestic sales skip `Importadora` or go direct to `Loja` / `Consumidor final` | ✓ Good |
 | Two-party custody handoffs (sender initiates, receiver confirms) | Prevents unilateral false custody claims across company boundaries | ✓ Good |
 | Numeric-only certificate ID + Damm check digit, ink-stamped on 1 cm stone edge | Fits narrow 1 cm edge, avoids alphanumeric OCR confusion (`5/S`, `8/B`, `2/Z`, `0/D`), and catches single-digit/transposition errors immediately | — Pending |
 | Public lookup (no login) + `Consumidor final` claim/lock on delivery | Removes friction for buyer verification while flagging cloned ink-stamped numbers reused after delivery | — Pending |
@@ -78,4 +78,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-25 after Phase 3*
+*Last updated: 2026-11-25 after Phase 4*
