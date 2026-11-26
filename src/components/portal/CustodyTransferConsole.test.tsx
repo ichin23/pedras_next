@@ -60,6 +60,7 @@ import {
 const CODE_ACTIVE = appendDammCheckDigit('192837465');
 const CODE_PENDING = appendDammCheckDigit('564738291');
 const CODE_IN_CUSTODY = appendDammCheckDigit('817263549');
+const CODE_CHILD_LOT = appendDammCheckDigit('334455667');
 
 const MINERADORA_COMPANY: TransferCompanyContext = {
   id: '10000000-0000-4000-8000-000000000001',
@@ -75,6 +76,30 @@ const BENEFICIAMENTO_COMPANY: TransferCompanyContext = {
   role: 'beneficiamento',
   municipality: 'Luminárias',
   stateUf: 'MG',
+};
+
+const IMPORTADORA_COMPANY: TransferCompanyContext = {
+  id: '10000000-0000-4000-8000-000000000003',
+  tradeName: 'Importadora Atlântico Pedras',
+  role: 'importadora',
+  municipality: 'Vitória',
+  stateUf: 'ES',
+};
+
+const DISTRIBUIDORA_COMPANY: TransferCompanyContext = {
+  id: '10000000-0000-4000-8000-000000000004',
+  tradeName: 'Distribuidora Paulista',
+  role: 'distribuidora',
+  municipality: 'Campinas',
+  stateUf: 'SP',
+};
+
+const LOJA_COMPANY: TransferCompanyContext = {
+  id: '10000000-0000-4000-8000-000000000006',
+  tradeName: 'Loja São Thomé Revestimentos',
+  role: 'loja',
+  municipality: 'São Paulo',
+  stateUf: 'SP',
 };
 
 const BENEFICIAMENTO_COUNTERPARTIES: CounterpartySummary[] = [
@@ -98,6 +123,36 @@ const BENEFICIAMENTO_COUNTERPARTIES: CounterpartySummary[] = [
   },
 ];
 
+const DOWNSTREAM_COUNTERPARTIES: CounterpartySummary[] = [
+  {
+    id: IMPORTADORA_COMPANY.id,
+    trade_name: IMPORTADORA_COMPANY.tradeName,
+    legal_name: 'Importadora Atlântico Pedras Ltda',
+    cnpj: '22333444000170',
+    role: 'importadora',
+    municipality: 'Vitória',
+    state_uf: 'ES',
+  },
+  {
+    id: DISTRIBUIDORA_COMPANY.id,
+    trade_name: DISTRIBUIDORA_COMPANY.tradeName,
+    legal_name: 'Distribuidora Paulista Ltda',
+    cnpj: '33444555000180',
+    role: 'distribuidora',
+    municipality: 'Campinas',
+    state_uf: 'SP',
+  },
+  {
+    id: LOJA_COMPANY.id,
+    trade_name: LOJA_COMPANY.tradeName,
+    legal_name: 'Loja São Thomé Revestimentos Ltda',
+    cnpj: '55666777000190',
+    role: 'loja',
+    municipality: 'São Paulo',
+    state_uf: 'SP',
+  },
+];
+
 const COMPANY_NAMES_BY_ID: Record<string, CounterpartySummary | undefined> = {
   [MINERADORA_COMPANY.id]: {
     id: MINERADORA_COMPANY.id,
@@ -110,6 +165,9 @@ const COMPANY_NAMES_BY_ID: Record<string, CounterpartySummary | undefined> = {
   },
   [BENEFICIAMENTO_COMPANY.id]: BENEFICIAMENTO_COUNTERPARTIES[0],
   [BENEFICIAMENTO_COUNTERPARTIES[1].id]: BENEFICIAMENTO_COUNTERPARTIES[1],
+  [IMPORTADORA_COMPANY.id]: DOWNSTREAM_COUNTERPARTIES[0],
+  [DISTRIBUIDORA_COMPANY.id]: DOWNSTREAM_COUNTERPARTIES[1],
+  [LOJA_COMPANY.id]: DOWNSTREAM_COUNTERPARTIES[2],
 };
 
 const CERT_ACTIVE: TransferCertificateRow = {
@@ -160,6 +218,24 @@ const CERT_BENEFICIAMENTO_CUSTODY: TransferCertificateRow = {
   stone_variety: 'Pedra São Thomé Rosa',
 };
 
+const CERT_PROCESSED_CHILD: TransferCertificateRow = {
+  ...CERT_ACTIVE,
+  id: '20000000-0000-4000-8000-000000000004',
+  certificate_code: CODE_CHILD_LOT,
+  parent_id: CERT_BENEFICIAMENTO_CUSTODY.id,
+  root_id: CERT_BENEFICIAMENTO_CUSTODY.id,
+  depth: 1,
+  issuer_company_id: BENEFICIAMENTO_COMPANY.id,
+  current_custodian_company_id: BENEFICIAMENTO_COMPANY.id,
+  current_stage: 'beneficiamento',
+  status: 'active',
+  initial_weight_kg: 530,
+  area_m2: 10,
+  thickness_mm: 20,
+  piece_count: 40,
+  stone_variety: 'Pedra São Thomé Branca — Serrada',
+};
+
 const PENDING_TRANSFER: TransferRow = {
   id: '30000000-0000-4000-8000-000000000001',
   certificate_id: CERT_IN_TRANSIT.id,
@@ -207,7 +283,7 @@ describe('CustodyTransferConsole', () => {
         company={MINERADORA_COMPANY}
         certificates={[CERT_ACTIVE, CERT_IN_TRANSIT]}
         transfers={[PENDING_TRANSFER]}
-        beneficiamentoCounterparties={BENEFICIAMENTO_COUNTERPARTIES}
+        outboundCounterparties={BENEFICIAMENTO_COUNTERPARTIES}
         companyNamesById={COMPANY_NAMES_BY_ID}
       />,
     );
@@ -263,7 +339,7 @@ describe('CustodyTransferConsole', () => {
         company={MINERADORA_COMPANY}
         certificates={[CERT_ACTIVE, CERT_IN_TRANSIT]}
         transfers={[PENDING_TRANSFER]}
-        beneficiamentoCounterparties={BENEFICIAMENTO_COUNTERPARTIES}
+        outboundCounterparties={BENEFICIAMENTO_COUNTERPARTIES}
         companyNamesById={COMPANY_NAMES_BY_ID}
       />,
     );
@@ -305,7 +381,7 @@ describe('CustodyTransferConsole', () => {
         company={BENEFICIAMENTO_COMPANY}
         certificates={[CERT_IN_TRANSIT, CERT_BENEFICIAMENTO_CUSTODY]}
         transfers={[PENDING_TRANSFER]}
-        beneficiamentoCounterparties={BENEFICIAMENTO_COUNTERPARTIES}
+        outboundCounterparties={DOWNSTREAM_COUNTERPARTIES}
         companyNamesById={COMPANY_NAMES_BY_ID}
       />,
     );
@@ -352,6 +428,245 @@ describe('CustodyTransferConsole', () => {
     );
   });
 
+  it('blocks unsplit raw block (depth 0) from Beneficiamento outbound select with /painel/desdobrar callout and shows skipped-stage notice when sending child lot directly to Loja', async () => {
+    mockInitiateTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: '30000000-0000-4000-8000-000000000020',
+      message: 'Transferência direta iniciada.',
+    });
+
+    render(
+      <CustodyTransferConsole
+        company={BENEFICIAMENTO_COMPANY}
+        certificates={[CERT_BENEFICIAMENTO_CUSTODY, CERT_PROCESSED_CHILD]}
+        transfers={[]}
+        outboundCounterparties={DOWNSTREAM_COUNTERPARTIES}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    const rawCallout = screen.getByTestId('beneficiamento-raw-block-callout');
+    expect(rawCallout).toHaveTextContent(/precisam ser divididos em lotes filhos/i);
+    expect(within(rawCallout).getByRole('link', { name: /Ir para Desdobramento/i })).toHaveAttribute(
+      'href',
+      '/painel/desdobrar',
+    );
+
+    const certSelect = screen.getByLabelText(
+      /Certificado \/ Lote filho ativo em custódia/i,
+    ) as HTMLSelectElement;
+    expect(certSelect.options).toHaveLength(1);
+    expect(certSelect.options[0].value).toBe(CERT_PROCESSED_CHILD.id);
+
+    const counterpartySelect = screen.getByLabelText(
+      /Empresa destinatária aprovada/i,
+    ) as HTMLSelectElement;
+    fireEvent.change(counterpartySelect, { target: { value: LOJA_COMPANY.id } });
+
+    const skippedNotice = screen.getByTestId('outbound-skipped-stages-notice');
+    expect(skippedNotice).toHaveTextContent(
+      /Etapas intermediárias opcionais — envio direto autorizado/i,
+    );
+    expect(skippedNotice).toHaveTextContent(/Importadora e Distribuidora/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar Transferência/i }));
+    await waitFor(() => expect(mockInitiateTransferAction).toHaveBeenCalledTimes(1));
+    expect(mockInitiateTransferAction.mock.calls[0][0]).toMatchObject({
+      certificateId: CERT_PROCESSED_CHILD.id,
+      toCompanyId: LOJA_COMPANY.id,
+    });
+  });
+
+  it('supports Importadora inbound confirmation and forward skip-allowed transfer to Loja', async () => {
+    const childAtImportadora: TransferCertificateRow = {
+      ...CERT_PROCESSED_CHILD,
+      id: '20000000-0000-4000-8000-000000000021',
+      current_custodian_company_id: IMPORTADORA_COMPANY.id,
+      current_stage: 'importadora',
+      status: 'active',
+    };
+    const inboundToImportadora: TransferRow = {
+      ...PENDING_TRANSFER,
+      id: '30000000-0000-4000-8000-000000000031',
+      certificate_id: CERT_PROCESSED_CHILD.id,
+      from_company_id: BENEFICIAMENTO_COMPANY.id,
+      to_company_id: IMPORTADORA_COMPANY.id,
+      from_stage: 'beneficiamento',
+      to_stage: 'importadora',
+    };
+
+    mockConfirmTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: inboundToImportadora.id,
+      message: 'Recebimento confirmado.',
+    });
+    mockInitiateTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: '30000000-0000-4000-8000-000000000032',
+      message: 'Enviado à Loja.',
+    });
+
+    render(
+      <CustodyTransferConsole
+        company={IMPORTADORA_COMPANY}
+        certificates={[CERT_PROCESSED_CHILD, childAtImportadora]}
+        transfers={[inboundToImportadora]}
+        outboundCounterparties={[DOWNSTREAM_COUNTERPARTIES[1], DOWNSTREAM_COUNTERPARTIES[2]]}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    const inboundCard = screen.getByTestId(`pending-inbound-${inboundToImportadora.id}`);
+    expect(within(inboundCard).getByText(/Serraria Quartzito Sul/i)).toBeInTheDocument();
+    expect(within(inboundCard).getByText(/10 m²/i)).toBeInTheDocument();
+    expect(within(inboundCard).getByText(/20 mm/i)).toBeInTheDocument();
+
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Confirmar Recebimento/i }),
+    );
+    await waitFor(() => expect(mockConfirmTransferAction).toHaveBeenCalledTimes(1));
+
+    const counterpartySelect = screen.getByLabelText(/Empresa destinatária aprovada/i);
+    fireEvent.change(counterpartySelect, { target: { value: LOJA_COMPANY.id } });
+    expect(screen.getByTestId('outbound-skipped-stages-notice')).toHaveTextContent(
+      /Distribuidora/i,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar Transferência/i }));
+    await waitFor(() => expect(mockInitiateTransferAction).toHaveBeenCalledTimes(1));
+    expect(mockInitiateTransferAction.mock.calls[0][0]).toMatchObject({
+      certificateId: childAtImportadora.id,
+      toCompanyId: LOJA_COMPANY.id,
+    });
+  });
+
+  it('supports Distribuidora inbound confirmation and forward transfer to Loja', async () => {
+    const childAtDistribuidora: TransferCertificateRow = {
+      ...CERT_PROCESSED_CHILD,
+      id: '20000000-0000-4000-8000-000000000041',
+      current_custodian_company_id: DISTRIBUIDORA_COMPANY.id,
+      current_stage: 'distribuidora',
+      status: 'active',
+    };
+    const directInboundToDistribuidora: TransferRow = {
+      ...PENDING_TRANSFER,
+      id: '30000000-0000-4000-8000-000000000042',
+      certificate_id: CERT_PROCESSED_CHILD.id,
+      from_company_id: BENEFICIAMENTO_COMPANY.id,
+      to_company_id: DISTRIBUIDORA_COMPANY.id,
+      from_stage: 'beneficiamento',
+      to_stage: 'distribuidora',
+    };
+
+    mockConfirmTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: directInboundToDistribuidora.id,
+      message: 'Recebimento confirmado.',
+    });
+    mockInitiateTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: '30000000-0000-4000-8000-000000000043',
+      message: 'Enviado à Loja.',
+    });
+
+    render(
+      <CustodyTransferConsole
+        company={DISTRIBUIDORA_COMPANY}
+        certificates={[CERT_PROCESSED_CHILD, childAtDistribuidora]}
+        transfers={[directInboundToDistribuidora]}
+        outboundCounterparties={[DOWNSTREAM_COUNTERPARTIES[2]]}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    const inboundCard = screen.getByTestId(
+      `pending-inbound-${directInboundToDistribuidora.id}`,
+    );
+    expect(within(inboundCard).getByText('Rota direta')).toBeInTheDocument();
+    expect(
+      within(inboundCard).getByText(/etapa intermediária não aplicável \(Importadora\)/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Confirmar Recebimento/i }),
+    );
+    await waitFor(() => expect(mockConfirmTransferAction).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: /Iniciar Transferência/i }));
+    await waitFor(() => expect(mockInitiateTransferAction).toHaveBeenCalledTimes(1));
+    expect(mockInitiateTransferAction.mock.calls[0][0]).toMatchObject({
+      certificateId: childAtDistribuidora.id,
+      toCompanyId: LOJA_COMPANY.id,
+    });
+  });
+
+  it('supports Loja inbound confirm/reject with no outbound initiation form and zero Fase 4 labels', async () => {
+    const childAtLoja: TransferCertificateRow = {
+      ...CERT_PROCESSED_CHILD,
+      id: '20000000-0000-4000-8000-000000000051',
+      current_custodian_company_id: LOJA_COMPANY.id,
+      current_stage: 'loja',
+      status: 'active',
+    };
+    const directInboundToLoja: TransferRow = {
+      ...PENDING_TRANSFER,
+      id: '30000000-0000-4000-8000-000000000052',
+      certificate_id: CERT_PROCESSED_CHILD.id,
+      from_company_id: BENEFICIAMENTO_COMPANY.id,
+      to_company_id: LOJA_COMPANY.id,
+      from_stage: 'beneficiamento',
+      to_stage: 'loja',
+    };
+
+    mockConfirmTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: directInboundToLoja.id,
+      message: 'Recebimento confirmado.',
+    });
+    mockRejectTransferAction.mockResolvedValueOnce({
+      ok: true,
+      transferId: directInboundToLoja.id,
+      message: 'Recusa registrada.',
+    });
+
+    const { container } = render(
+      <CustodyTransferConsole
+        company={LOJA_COMPANY}
+        certificates={[CERT_PROCESSED_CHILD, childAtLoja]}
+        transfers={[directInboundToLoja]}
+        outboundCounterparties={[]}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Iniciar Transferência/i }),
+    ).not.toBeInTheDocument();
+    expect(container.textContent).not.toContain('Fase 4');
+
+    const inboundCard = screen.getByTestId(`pending-inbound-${directInboundToLoja.id}`);
+    expect(within(inboundCard).getByText(/Importadora e Distribuidora/i)).toBeInTheDocument();
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Confirmar Recebimento/i }),
+    );
+    await waitFor(() => expect(mockConfirmTransferAction).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(
+      within(inboundCard).getByRole('button', { name: /Recusar com Justificativa/i }),
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/Justificativa obrigatória da recusa/i), {
+      target: { value: 'Lote chegou com avaria na borda carimbada.' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Confirmar Recusa/i }));
+    await waitFor(() => expect(mockRejectTransferAction).toHaveBeenCalledTimes(1));
+
+    const custodyCard = screen.getByTestId(`custody-cert-${childAtLoja.id}`);
+    expect(
+      within(custodyCard).getByText(/Confirmado no estoque da loja/i),
+    ).toBeInTheDocument();
+  });
+
   it('renders clean pt-BR fallbacks when companyNamesById or certificatesById entries are undefined (suspended counterparty or post-rejection history)', () => {
     const postRejectionTransfer: TransferRow = {
       ...PENDING_TRANSFER,
@@ -368,7 +683,7 @@ describe('CustodyTransferConsole', () => {
         company={BENEFICIAMENTO_COMPANY}
         certificates={[]}
         transfers={[postRejectionTransfer]}
-        beneficiamentoCounterparties={[]}
+        outboundCounterparties={[]}
         companyNamesById={{}}
       />,
     );
@@ -388,7 +703,7 @@ describe('CustodyTransferConsole', () => {
     expect(within(historyRow).getByText('25/11/2026, 13:00')).toBeInTheDocument();
   });
 
-  it('keeps CustodyTransferConsole free of Node built-ins and server/admin imports while pinning America/Sao_Paulo timezone', () => {
+  it('keeps CustodyTransferConsole free of Node built-ins, server/admin imports, and Fase 4 placeholders while pinning America/Sao_Paulo timezone', () => {
     const source = fs.readFileSync(
       path.join(process.cwd(), 'src/components/portal/CustodyTransferConsole.tsx'),
       'utf8',
@@ -397,6 +712,7 @@ describe('CustodyTransferConsole', () => {
     expect(source).not.toMatch(/from\s+['"]node:/);
     expect(source).not.toMatch(/['"]server-only['"]/);
     expect(source).not.toMatch(/@\/lib\/supabase\/(?:admin|server)/);
+    expect(source).not.toContain('Fase 4');
     expect(source).toContain("timeZone: 'America/Sao_Paulo'");
   });
 });

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowLeftRight, Hammer } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Hammer, Scissors } from 'lucide-react';
 import {
   CustodyTransferConsole,
   type CounterpartySummary,
@@ -8,17 +8,19 @@ import { Badge, Card, CardContent } from '@/components/ui/primitives';
 import { requireApprovedCompany } from '@/lib/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { COMPANY_ROLE_LABELS } from '@/lib/validation/governance';
+import { getAllowedTargetRoles } from '@/lib/validation/transfer';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TransferirCustodiaPage() {
   const ctx = await requireApprovedCompany();
+  const allowedTargetRoles = getAllowedTargetRoles(ctx.company.role);
   const supabase = await createServerSupabaseClient();
 
   const [
     certificatesResult,
     transfersResult,
-    beneficiamentoCounterpartiesResult,
+    outboundCounterpartiesResult,
     allCounterpartiesResult,
   ] = await Promise.all([
     supabase
@@ -30,11 +32,13 @@ export default async function TransferirCustodiaPage() {
       .select('*')
       .or(`from_company_id.eq.${ctx.company.id},to_company_id.eq.${ctx.company.id}`)
       .order('initiated_at', { ascending: false }),
+    allowedTargetRoles.length > 0
+      ? supabase.rpc('list_approved_counterparties', {
+          p_roles: allowedTargetRoles,
+        })
+      : Promise.resolve({ data: [], error: null }),
     supabase.rpc('list_approved_counterparties', {
-      p_roles: ['beneficiamento'],
-    }),
-    supabase.rpc('list_approved_counterparties', {
-      p_roles: ['mineradora', 'beneficiamento'],
+      p_roles: null,
     }),
   ]);
 
@@ -62,8 +66,8 @@ export default async function TransferirCustodiaPage() {
     };
   }
 
-  const beneficiamentoCounterparties: CounterpartySummary[] = (
-    beneficiamentoCounterpartiesResult.data ?? []
+  const outboundCounterparties: CounterpartySummary[] = (
+    outboundCounterpartiesResult.data ?? []
   ).map((row) => ({
     id: row.id,
     trade_name: row.trade_name,
@@ -97,6 +101,16 @@ export default async function TransferirCustodiaPage() {
             Emitir Bloco na Jazida
           </Link>
         ) : null}
+
+        {ctx.company.role === 'beneficiamento' ? (
+          <Link
+            href="/painel/desdobrar"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--stone-emerald)]/40 bg-emerald-50 px-4 py-2 text-sm font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-100"
+          >
+            <Scissors className="h-4 w-4" aria-hidden="true" />
+            Desdobrar Blocos
+          </Link>
+        ) : null}
       </nav>
 
       <Card>
@@ -110,8 +124,8 @@ export default async function TransferirCustodiaPage() {
               Transferências e Confirmação de Custódia
             </h1>
             <p className="text-sm text-[var(--stone-muted)]">
-              Transferência em duas etapas entre Mineradora e Beneficiamento com validação no
-              PostgreSQL e registro imutável.
+              Transferência de custódia em duas etapas ao longo da cadeia com roteamento direto
+              para etapas posteriores aplicáveis, validação no PostgreSQL e histórico imutável.
             </p>
           </div>
         </CardContent>
@@ -127,7 +141,7 @@ export default async function TransferirCustodiaPage() {
         }}
         certificates={certificatesResult.data ?? []}
         transfers={transfersResult.data ?? []}
-        beneficiamentoCounterparties={beneficiamentoCounterparties}
+        outboundCounterparties={outboundCounterparties}
         companyNamesById={companyNamesById}
       />
     </main>
