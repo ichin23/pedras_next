@@ -10,6 +10,7 @@ import {
   Hammer,
   History,
   LogOut,
+  Scissors,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
@@ -68,6 +69,17 @@ function summarizeEventMetadata(metadata: Json): string {
     parts.push(`Certificado ${formatCertificateCode(record.certificate_code)}`);
   }
 
+  if (
+    typeof record.parent_certificate_code === 'string' &&
+    record.parent_certificate_code.trim().length > 0
+  ) {
+    parts.push(`Bloco pai ${formatCertificateCode(record.parent_certificate_code)}`);
+  }
+
+  if (typeof record.child_count === 'number' && Number.isFinite(record.child_count)) {
+    parts.push(`${record.child_count} lote(s) filho(s)`);
+  }
+
   if (typeof record.stone_variety === 'string' && record.stone_variety.trim().length > 0) {
     parts.push(record.stone_variety);
   }
@@ -78,6 +90,31 @@ function summarizeEventMetadata(metadata: Json): string {
 
   if (typeof record.initial_weight_kg === 'number' && Number.isFinite(record.initial_weight_kg)) {
     parts.push(`${record.initial_weight_kg} kg`);
+  }
+
+  if (
+    typeof record.batch_allocated_kg === 'number' &&
+    Number.isFinite(record.batch_allocated_kg)
+  ) {
+    parts.push(`Alocado: ${record.batch_allocated_kg} kg`);
+  }
+
+  if (
+    typeof record.declared_waste_kg === 'number' &&
+    Number.isFinite(record.declared_waste_kg)
+  ) {
+    parts.push(`Perda: ${record.declared_waste_kg} kg`);
+  }
+
+  if (typeof record.closed_weight_kg === 'number' && Number.isFinite(record.closed_weight_kg)) {
+    parts.push(`Saldo encerrado: ${record.closed_weight_kg} kg`);
+  }
+
+  if (
+    typeof record.remaining_weight_kg === 'number' &&
+    Number.isFinite(record.remaining_weight_kg)
+  ) {
+    parts.push(`Saldo restante: ${record.remaining_weight_kg} kg`);
   }
 
   if (typeof record.assigned_role === 'string' && record.assigned_role in COMPANY_ROLE_LABELS) {
@@ -117,25 +154,25 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
     case 'beneficiamento':
       return [
         {
-          title: 'Recebimento de blocos da Mineradora',
+          title: 'Recebimento e encaminhamento de lotes',
           detail:
-            'Confirmação física de custódia em duas etapas antes do corte ou beneficiamento.',
+            'Confirmação física de entrada de blocos da Mineradora e transferência de lotes filhos para Importadora, Distribuidora ou Loja.',
         },
         {
-          title: 'Desdobramento com balanço de massa (Fase 4)',
+          title: 'Desdobramento com balanço de massa',
           detail:
-            'Geração de certificados filhos rastreáveis à jazida sob conservação de peso e rendimento.',
+            'Geração de certificados filhos rastreáveis à jazida sob conservação de peso, densidade do quartzito e encerramento auditado de sobras.',
         },
       ];
     case 'importadora':
       return [
         {
-          title: 'Recebimento custodial de lotes beneficiados (Fase 4)',
+          title: 'Recebimento custodial de lotes beneficiados',
           detail:
             'Confirmação de entrada de lotes serrados ou calibrados na rota de comércio exterior.',
         },
         {
-          title: 'Encaminhamento progressivo (Fase 4)',
+          title: 'Encaminhamento progressivo',
           detail:
             'Transferência direta para Distribuidora ou Loja com etapas intermediárias opcionais.',
         },
@@ -143,12 +180,12 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
     case 'distribuidora':
       return [
         {
-          title: 'Custódia regional de lotes certificados (Fase 4)',
+          title: 'Custódia regional de lotes certificados',
           detail:
             'Recebimento de lotes vindos de Beneficiamento ou Importadora com histórico íntegro.',
         },
         {
-          title: 'Distribuição para pontos de venda (Fase 4)',
+          title: 'Distribuição para pontos de venda',
           detail:
             'Transferência em duas etapas para Lojas ou preparação para entrega ao consumidor final.',
         },
@@ -156,7 +193,7 @@ function getRoleCapabilities(role: CompanyRole): Array<{ title: string; detail: 
     case 'loja':
       return [
         {
-          title: 'Recebimento para comercialização (Fase 4)',
+          title: 'Recebimento para comercialização',
           detail:
             'Recebimento direto de Beneficiamento, Importadora ou Distribuidora sem etapas rígidas.',
         },
@@ -597,11 +634,41 @@ export default async function PainelPage() {
               {company.role === 'beneficiamento' ? (
                 <div className="flex flex-wrap gap-3">
                   <Link
+                    href="/painel/desdobrar"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-[var(--stone-emerald-strong)]"
+                  >
+                    <Scissors className="h-5 w-5" aria-hidden="true" />
+                    Desdobrar Blocos e Balanço de Massa
+                  </Link>
+                  <Link
+                    href="/painel/transferir"
+                    className="inline-flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-[var(--stone-emerald)] bg-[var(--stone-surface)] px-5 py-3 text-base font-bold text-[var(--stone-emerald-strong)] transition-colors hover:bg-emerald-50"
+                  >
+                    <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
+                    <span>Transferências e Recebimentos</span>
+                    {pendingInboundCount > 0 ? (
+                      <span className="rounded-full bg-[var(--stone-emerald)] px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">
+                        {pendingInboundCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                </div>
+              ) : null}
+
+              {company.role === 'importadora' ||
+              company.role === 'distribuidora' ||
+              company.role === 'loja' ? (
+                <div className="flex flex-wrap gap-3">
+                  <Link
                     href="/painel/transferir"
                     className="inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[var(--stone-emerald)] px-5 py-3 text-base font-bold text-white shadow-xs transition-colors hover:bg-[var(--stone-emerald-strong)]"
                   >
                     <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
-                    <span>Recebimentos Pendentes e Custódia</span>
+                    <span>
+                      {company.role === 'loja'
+                        ? 'Recebimentos e Estoque'
+                        : 'Transferências e Recebimentos'}
+                    </span>
                     {pendingInboundCount > 0 ? (
                       <span className="rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-xs font-extrabold">
                         {pendingInboundCount}
