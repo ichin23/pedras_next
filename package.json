@@ -17,6 +17,8 @@
     "@supabase/ssr": "^0",
     "@supabase/supabase-js": "^2",
     "@tesseract.js-data/eng": "^1",
+    "@upstash/ratelimit": "^2",
+    "@upstash/redis": "^1",
     "cdigit": "^5",
     "lucide-react": "^1",
     "next": "^16",
@@ -41,8 +43,8 @@
     "eslint-config-next": "^16",
     "jsdom": "^31",
     "sharp": "^0.34",
-    "tsx": "^4",
     "tailwindcss": "^4",
+    "tsx": "^4",
     "typescript": "^5",
     "vitest": "^5"
   }
