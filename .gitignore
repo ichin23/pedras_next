@@ -16,6 +16,9 @@ next-env.d.ts
 coverage/
 .gsd/
 
+# Supabase CLI local link cache
+supabase/.temp/
+
 # Phase 1 OCR spike generated artifacts & offline tessdata
 public/tessdata/*.traineddata.gz
 spikes/ocr/dataset/images/*.png
