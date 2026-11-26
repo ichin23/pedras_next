@@ -121,6 +121,23 @@ VALUES
     '{"display_name":"Loja São Thomé Revestimentos"}'::jsonb,
     now(),
     now()
+  ),
+  (
+    '00000000-0000-4000-8000-000000000000',
+    '00000000-0000-4000-8000-000000000007',
+    'authenticated',
+    'authenticated',
+    'importadora@pedrasaothome.local',
+    extensions.crypt('PedraDev!2026', extensions.gen_salt('bf')),
+    now(),
+    '',
+    '',
+    '',
+    '',
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"display_name":"Importadora Atlântico Pedras"}'::jsonb,
+    now(),
+    now()
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -190,6 +207,16 @@ VALUES
     '00000000-0000-4000-8000-000000000006',
     '00000000-0000-4000-8000-000000000006',
     '{"sub":"00000000-0000-4000-8000-000000000006","email":"loja@pedrasaothome.local","email_verified":true}'::jsonb,
+    'email',
+    now(),
+    now(),
+    now()
+  ),
+  (
+    '20000000-0000-4000-8000-000000000007',
+    '00000000-0000-4000-8000-000000000007',
+    '00000000-0000-4000-8000-000000000007',
+    '{"sub":"00000000-0000-4000-8000-000000000007","email":"importadora@pedrasaothome.local","email_verified":true}'::jsonb,
     'email',
     now(),
     now(),
@@ -305,6 +332,22 @@ VALUES
     '00000000-0000-4000-8000-000000000001',
     now(),
     '00000000-0000-4000-8000-000000000001'
+  ),
+  (
+    '10000000-0000-4000-8000-000000000007',
+    '27865757000102',
+    'Importadora Atlântico Pedras Naturais Ltda',
+    'Importadora Atlântico Pedras',
+    'importadora',
+    'importadora',
+    'approved',
+    'ES',
+    'Vitória',
+    NULL,
+    now(),
+    '00000000-0000-4000-8000-000000000001',
+    now(),
+    '00000000-0000-4000-8000-000000000001'
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -342,6 +385,12 @@ VALUES
   (
     '10000000-0000-4000-8000-000000000006',
     '00000000-0000-4000-8000-000000000006',
+    'owner',
+    true
+  ),
+  (
+    '10000000-0000-4000-8000-000000000007',
+    '00000000-0000-4000-8000-000000000007',
     'owner',
     true
   )
@@ -543,5 +592,49 @@ WHERE NOT EXISTS (
   FROM public.chain_events ce
   WHERE ce.event_scope = 'company'
     AND ce.target_company_id = '10000000-0000-4000-8000-000000000006'
+    AND ce.event_type = 'company_approved'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  actor_company_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000007',
+  'company_onboarding_submitted',
+  '00000000-0000-4000-8000-000000000007',
+  '10000000-0000-4000-8000-000000000007',
+  '{"cnpj":"27865757000102","desired_role":"importadora","state_uf":"ES","municipality":"Vitória"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000007'
+    AND ce.event_type = 'company_onboarding_submitted'
+);
+
+INSERT INTO public.chain_events (
+  event_scope,
+  target_company_id,
+  event_type,
+  actor_user_id,
+  metadata
+)
+SELECT
+  'company',
+  '10000000-0000-4000-8000-000000000007',
+  'company_approved',
+  '00000000-0000-4000-8000-000000000001',
+  '{"desired_role":"importadora","assigned_role":"importadora"}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM public.chain_events ce
+  WHERE ce.event_scope = 'company'
+    AND ce.target_company_id = '10000000-0000-4000-8000-000000000007'
     AND ce.event_type = 'company_approved'
 );
