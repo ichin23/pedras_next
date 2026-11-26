@@ -64,6 +64,10 @@ export type Database = {
           approved_by: string | null;
           suspended_at: string | null;
           suspended_by: string | null;
+          public_suspension_warning: boolean;
+          public_suspension_warning_note: string | null;
+          public_suspension_warning_updated_at: string | null;
+          public_suspension_warning_updated_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -86,6 +90,10 @@ export type Database = {
           approved_by?: string | null;
           suspended_at?: string | null;
           suspended_by?: string | null;
+          public_suspension_warning?: boolean;
+          public_suspension_warning_note?: string | null;
+          public_suspension_warning_updated_at?: string | null;
+          public_suspension_warning_updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -108,6 +116,10 @@ export type Database = {
           approved_by?: string | null;
           suspended_at?: string | null;
           suspended_by?: string | null;
+          public_suspension_warning?: boolean;
+          public_suspension_warning_note?: string | null;
+          public_suspension_warning_updated_at?: string | null;
+          public_suspension_warning_updated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -737,6 +749,20 @@ export type Database = {
           p_company_id: string;
           p_action: 'suspend' | 'reactivate';
           p_reason?: string | null;
+        };
+        Returns: Json;
+      };
+      admin_set_suspension_warning: {
+        Args: {
+          p_company_id: string;
+          p_enabled: boolean;
+          p_note?: string | null;
+        };
+        Returns: Json;
+      };
+      lookup_certificate_public: {
+        Args: {
+          p_code: string;
         };
         Returns: Json;
       };
