@@ -6,6 +6,7 @@ export const QUARTZITE_DENSITY_MAX_KG_M3 = 3100;
 
 export const SCRAP_CLOSEOUT_MIN_KG = 50;
 export const SCRAP_CLOSEOUT_MIN_RATIO = 0.05;
+export const MIN_EQUAL_SPLIT_PARTS = 2;
 export const MAX_SPLIT_BATCH_CHILDREN = 50;
 
 export type ProductClassId = 'serrada' | 'calibrada' | 'filete' | 'caco';
@@ -278,6 +279,102 @@ export function computeBlockMassBalance(
         initialWeightKg,
         remainingWeightKg: remainingAfterKg,
       }),
+  };
+}
+
+export interface EqualSplitInput {
+  totalWeightKg: number;
+  parts: number;
+}
+
+export interface EqualSplitResult {
+  valid: boolean;
+  parts: number;
+  totalWeightKg: number;
+  weightPerPartKg: number;
+  allocatedTotalKg: number;
+  roundingRemainderKg: number;
+  weightsKg: number[];
+  error: string | null;
+}
+
+/**
+ * Formats a positive weight in kg with up to 3 decimal places for controlled decimal inputs.
+ */
+export function formatWeightKgInput(weightKg: number): string {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) {
+    return '';
+  }
+  return (Math.round(weightKg * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '');
+}
+
+/**
+ * Splits totalWeightKg into equal parts using integer grams and floor division
+ * so the sum of parts never over-allocates the parent block.
+ */
+export function computeEqualSplitDistribution({
+  totalWeightKg,
+  parts,
+}: EqualSplitInput): EqualSplitResult {
+  if (
+    !Number.isInteger(parts) ||
+    parts < MIN_EQUAL_SPLIT_PARTS ||
+    parts > MAX_SPLIT_BATCH_CHILDREN
+  ) {
+    return {
+      valid: false,
+      parts,
+      totalWeightKg,
+      weightPerPartKg: 0,
+      allocatedTotalKg: 0,
+      roundingRemainderKg: 0,
+      weightsKg: [],
+      error: `Informe uma quantidade inteira entre ${MIN_EQUAL_SPLIT_PARTS} e ${MAX_SPLIT_BATCH_CHILDREN} pedaços iguais.`,
+    };
+  }
+
+  if (!Number.isFinite(totalWeightKg) || totalWeightKg <= 0) {
+    return {
+      valid: false,
+      parts,
+      totalWeightKg,
+      weightPerPartKg: 0,
+      allocatedTotalKg: 0,
+      roundingRemainderKg: 0,
+      weightsKg: [],
+      error: 'Informe um peso total positivo para dividir em pedaços iguais.',
+    };
+  }
+
+  const totalGrams = Math.round(totalWeightKg * 1000);
+  const baseGrams = Math.floor(totalGrams / parts);
+
+  if (baseGrams < 1) {
+    return {
+      valid: false,
+      parts,
+      totalWeightKg: totalGrams / 1000,
+      weightPerPartKg: 0,
+      allocatedTotalKg: 0,
+      roundingRemainderKg: totalGrams / 1000,
+      weightsKg: [],
+      error: `O peso disponível dividido por ${parts} resulta em menos de 0,001 kg por pedaço.`,
+    };
+  }
+
+  const weightPerPartKg = baseGrams / 1000;
+  const allocatedTotalKg = (baseGrams * parts) / 1000;
+  const roundingRemainderKg = (totalGrams - baseGrams * parts) / 1000;
+
+  return {
+    valid: true,
+    parts,
+    totalWeightKg: totalGrams / 1000,
+    weightPerPartKg,
+    allocatedTotalKg,
+    roundingRemainderKg,
+    weightsKg: Array.from({ length: parts }, () => weightPerPartKg),
+    error: null,
   };
 }
 

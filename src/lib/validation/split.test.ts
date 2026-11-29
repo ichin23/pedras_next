@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_SPLIT_BATCH_CHILDREN,
+  MIN_EQUAL_SPLIT_PARTS,
   PRODUCT_CLASS_PRESETS,
   QUARTZITE_DENSITY_MAX_KG_M3,
   QUARTZITE_DENSITY_MIN_KG_M3,
@@ -13,6 +14,8 @@ import {
   calculateQuartziteDensityKgM3,
   closeCertificateRemainderSchema,
   computeBlockMassBalance,
+  computeEqualSplitDistribution,
+  formatWeightKgInput,
   isScrapCloseoutRecommended,
   splitCertificateSchema,
   splitChildItemSchema,
@@ -321,5 +324,47 @@ describe('Split validation, quartzite density, and mass-balance math (src/lib/va
     expect(isScrapCloseoutRecommended({ initialWeightKg: 500, remainingWeightKg: 49 })).toBe(true);
     expect(isScrapCloseoutRecommended({ initialWeightKg: 500, remainingWeightKg: 50 })).toBe(false);
     expect(isScrapCloseoutRecommended({ initialWeightKg: 1000, remainingWeightKg: 0 })).toBe(false);
+  });
+
+  it('computes equal-split distribution in integer grams without over-allocating and formats weights', () => {
+    expect(MIN_EQUAL_SPLIT_PARTS).toBe(2);
+    expect(formatWeightKgInput(162.5)).toBe('162.5');
+    expect(formatWeightKgInput(150.0)).toBe('150');
+    expect(formatWeightKgInput(333.3334)).toBe('333.333');
+    expect(formatWeightKgInput(0)).toBe('');
+
+    const exact = computeEqualSplitDistribution({ totalWeightKg: 650, parts: 4 });
+    expect(exact).toEqual({
+      valid: true,
+      parts: 4,
+      totalWeightKg: 650,
+      weightPerPartKg: 162.5,
+      allocatedTotalKg: 650,
+      roundingRemainderKg: 0,
+      weightsKg: [162.5, 162.5, 162.5, 162.5],
+      error: null,
+    });
+
+    const floorWithRemainder = computeEqualSplitDistribution({
+      totalWeightKg: 1000,
+      parts: 3,
+    });
+    expect(floorWithRemainder).toEqual({
+      valid: true,
+      parts: 3,
+      totalWeightKg: 1000,
+      weightPerPartKg: 333.333,
+      allocatedTotalKg: 999.999,
+      roundingRemainderKg: 0.001,
+      weightsKg: [333.333, 333.333, 333.333],
+      error: null,
+    });
+
+    expect(computeEqualSplitDistribution({ totalWeightKg: 650, parts: 1 }).valid).toBe(false);
+    expect(computeEqualSplitDistribution({ totalWeightKg: 650, parts: 51 }).valid).toBe(false);
+    expect(computeEqualSplitDistribution({ totalWeightKg: 650, parts: 2.5 }).valid).toBe(false);
+    expect(computeEqualSplitDistribution({ totalWeightKg: 0, parts: 4 }).valid).toBe(false);
+    expect(computeEqualSplitDistribution({ totalWeightKg: -10, parts: 4 }).valid).toBe(false);
+    expect(computeEqualSplitDistribution({ totalWeightKg: 0.002, parts: 3 }).valid).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import {
   Copy,
   GitBranch,
   Layers,
+  LayoutGrid,
   Plus,
   Printer,
   RefreshCw,
@@ -49,8 +50,11 @@ import {
 } from '@/lib/validation/mint';
 import {
   MAX_SPLIT_BATCH_CHILDREN,
+  MIN_EQUAL_SPLIT_PARTS,
   PRODUCT_CLASS_PRESETS,
   computeBlockMassBalance,
+  computeEqualSplitDistribution,
+  formatWeightKgInput,
   isScrapCloseoutRecommended,
   splitCertificateSchema,
   validateQuartziteDensityBounds,
@@ -310,6 +314,19 @@ export function BeneficiamentoSplitConsole({
   const [declaredWasteKg, setDeclaredWasteKg] = useState('0');
   const [batchNotes, setBatchNotes] = useState('');
 
+  const [equalSplitOpen, setEqualSplitOpen] = useState(false);
+  const [equalParts, setEqualParts] = useState('2');
+  const [equalTotalWeightKg, setEqualTotalWeightKg] = useState('');
+  const [equalPresetId, setEqualPresetId] = useState<ProductClassId>('serrada');
+  const [equalVariety, setEqualVariety] = useState(
+    () => splittableParents[0]?.stone_variety ?? '',
+  );
+  const [equalAreaM2, setEqualAreaM2] = useState('');
+  const [equalThicknessMm, setEqualThicknessMm] = useState('');
+  const [equalPieceCount, setEqualPieceCount] = useState('');
+  const [equalDimensionsCm, setEqualDimensionsCm] = useState('');
+  const [equalNotes, setEqualNotes] = useState('');
+
   const [splitIdempotencyKey, setSplitIdempotencyKey] = useState<string>(() =>
     createIdempotencyKey(),
   );
@@ -414,6 +431,82 @@ export function BeneficiamentoSplitConsole({
     });
   }, [effectiveParent, pendingChildrenKg, parsedPendingWasteKg]);
 
+  const availableWeightForEqualSplitKg = useMemo(() => {
+    if (!massBalance) {
+      return 0;
+    }
+    return Math.max(
+      0,
+      Math.round((massBalance.remainingBeforeKg - parsedPendingWasteKg) * 1000) / 1000,
+    );
+  }, [massBalance, parsedPendingWasteKg]);
+
+  const equalSplitAnalysis = useMemo(() => {
+    const trimmedParts = equalParts.trim();
+    const parsedParts = trimmedParts.length > 0 ? Number(trimmedParts) : Number.NaN;
+    const isCustomTotal = equalTotalWeightKg.trim().length > 0;
+    const parsedTotal = isCustomTotal
+      ? parseOptionalPositiveInput(equalTotalWeightKg)
+      : availableWeightForEqualSplitKg;
+
+    const totalWeightNumber = typeof parsedTotal === 'number' ? parsedTotal : Number.NaN;
+    const baseDistribution = computeEqualSplitDistribution({
+      totalWeightKg: totalWeightNumber,
+      parts: parsedParts,
+    });
+
+    const exceedsAvailable =
+      typeof parsedTotal === 'number' &&
+      parsedTotal > availableWeightForEqualSplitKg;
+
+    const distributionError = exceedsAvailable
+      ? `Peso total informado (${formatQuantity(parsedTotal, 'kg')}) excede o saldo disponível após perda (${formatQuantity(availableWeightForEqualSplitKg, 'kg')}).`
+      : baseDistribution.error;
+
+    const distribution = exceedsAvailable
+      ? {
+          ...baseDistribution,
+          valid: false,
+          error: distributionError,
+        }
+      : baseDistribution;
+
+    const area = parseOptionalPositiveInput(equalAreaM2);
+    const thickness =
+      equalPresetId === 'caco' ? null : parseOptionalPositiveInput(equalThicknessMm);
+
+    const densityCheck =
+      !distribution.valid ||
+      area === null ||
+      thickness === null ||
+      area === 'invalid' ||
+      thickness === 'invalid'
+        ? {
+            status: 'not_applicable' as const,
+            valid: true,
+            densityKgM3: null,
+            message: null,
+          }
+        : validateQuartziteDensityBounds({
+            weightKg: distribution.weightPerPartKg,
+            areaM2: area,
+            thicknessMm: thickness,
+          });
+
+    return {
+      distribution,
+      densityCheck,
+      parsedParts,
+    };
+  }, [
+    availableWeightForEqualSplitKg,
+    equalAreaM2,
+    equalParts,
+    equalPresetId,
+    equalThicknessMm,
+    equalTotalWeightKg,
+  ]);
+
   const splitBatchGroups = useMemo<SplitBatchGroup[]>(() => {
     const groupsById = new Map<string, SplitBatchGroup>();
 
@@ -458,6 +551,7 @@ export function BeneficiamentoSplitConsole({
     setSelectedParentId(nextParentId);
     setSplitError(null);
     setFieldErrors({});
+    setEqualTotalWeightKg('');
 
     if (nextParent) {
       setChildRows((prev) =>
@@ -466,6 +560,9 @@ export function BeneficiamentoSplitConsole({
             ? { ...row, stoneVariety: nextParent.stone_variety }
             : row,
         ),
+      );
+      setEqualVariety((prev) =>
+        prev === '' || prev === prevVariety ? nextParent.stone_variety : prev,
       );
     }
   }
@@ -491,6 +588,46 @@ export function BeneficiamentoSplitConsole({
     }
     setChildRows((prev) => prev.filter((row) => row.key !== key));
     setFieldErrors({});
+  }
+
+  function handleGenerateEqualChildren() {
+    if (!effectiveParent) {
+      return;
+    }
+
+    const { distribution, densityCheck } = equalSplitAnalysis;
+    const trimmedVariety = equalVariety.trim();
+
+    if (!distribution.valid || !densityCheck.valid || trimmedVariety.length < 2) {
+      return;
+    }
+
+    const formattedWeightPerPart = formatWeightKgInput(distribution.weightPerPartKg);
+    const trimmedArea = equalAreaM2.trim();
+    const trimmedThickness = equalPresetId === 'caco' ? '' : equalThicknessMm.trim();
+    const trimmedPieces = equalPieceCount.trim();
+    const trimmedDimensions = equalDimensionsCm.trim();
+    const trimmedNotes = equalNotes.trim();
+
+    const generatedRows: ChildDraftRow[] = distribution.weightsKg.map(() => ({
+      key: nextRowKey(),
+      presetId: equalPresetId,
+      stoneVariety: trimmedVariety,
+      weightKg: formattedWeightPerPart,
+      areaM2: trimmedArea,
+      thicknessMm: trimmedThickness,
+      pieceCount: trimmedPieces,
+      dimensionsCm: trimmedDimensions,
+      notes: trimmedNotes,
+    }));
+
+    setChildRows(generatedRows);
+    setSplitError(null);
+    setFieldErrors({});
+    setEqualSplitOpen(false);
+    toast.success(
+      `${distribution.parts} lotes iguais de ${formatQuantity(distribution.weightPerPartKg, 'kg')} gerados. Revise e clique em Confirmar Desdobramento.`,
+    );
   }
 
   async function handleCopyCode(formattedCode: string) {
@@ -633,6 +770,9 @@ export function BeneficiamentoSplitConsole({
       setChildRows([createDraftRow(nextRowKey(), effectiveParent.stone_variety)]);
       setDeclaredWasteKg('0');
       setBatchNotes('');
+      setEqualSplitOpen(false);
+      setEqualTotalWeightKg('');
+      setEqualVariety(effectiveParent.stone_variety);
 
       if (result.split.idempotentReplay) {
         toast.success(
@@ -1254,17 +1394,318 @@ export function BeneficiamentoSplitConsole({
                         irregular, deixe a espessura em branco.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={isSplitting || childRows.length >= MAX_SPLIT_BATCH_CHILDREN}
-                      onClick={handleAddChildRow}
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      Adicionar lote filho
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-expanded={equalSplitOpen}
+                        disabled={isSplitting || availableWeightForEqualSplitKg <= 0}
+                        onClick={() => setEqualSplitOpen((prev) => !prev)}
+                      >
+                        <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+                        Dividir em pedaços iguais
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isSplitting || childRows.length >= MAX_SPLIT_BATCH_CHILDREN}
+                        onClick={handleAddChildRow}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Adicionar lote filho
+                      </Button>
+                    </div>
                   </div>
+
+                  {equalSplitOpen ? (
+                    <section
+                      aria-label="Dividir bloco em pedaços iguais"
+                      data-testid="equal-split-panel"
+                      className="space-y-4 rounded-2xl border-2 border-emerald-700/35 bg-emerald-50/45 p-4 sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-emerald-700/20 pb-3">
+                        <div>
+                          <h4 className="text-sm font-extrabold text-[var(--foreground)]">
+                            Gerador de Lotes Iguais
+                          </h4>
+                          <p className="text-xs text-[var(--stone-muted)]">
+                            Divida o saldo disponível ({formatQuantity(availableWeightForEqualSplitKg, 'kg')}{' '}
+                            após perda declarada) ou um peso parcial em X lotes idênticos.
+                          </p>
+                        </div>
+                        <Badge variant="neutral">
+                          {MIN_EQUAL_SPLIT_PARTS} a {MAX_SPLIT_BATCH_CHILDREN} pedaços
+                        </Badge>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="space-y-2">
+                          <Field
+                            label="Quantidade de pedaços iguais"
+                            htmlFor="equal-split-parts"
+                            required
+                            hint="Escolha entre 2 e 50 pedaços."
+                          >
+                            <Input
+                              id="equal-split-parts"
+                              type="number"
+                              step="1"
+                              min={MIN_EQUAL_SPLIT_PARTS}
+                              max={MAX_SPLIT_BATCH_CHILDREN}
+                              inputMode="numeric"
+                              value={equalParts}
+                              disabled={isSplitting}
+                              onChange={(event) => setEqualParts(event.target.value)}
+                            />
+                          </Field>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[2, 4, 5, 10].map((quickCount) => (
+                              <Button
+                                key={quickCount}
+                                type="button"
+                                variant={
+                                  equalParts.trim() === String(quickCount)
+                                    ? 'primary'
+                                    : 'outline'
+                                }
+                                size="sm"
+                                disabled={isSplitting}
+                                onClick={() => setEqualParts(String(quickCount))}
+                              >
+                                {quickCount}x
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <Field
+                          label="Peso total a dividir (kg)"
+                          htmlFor="equal-split-total-weight"
+                          hint="Em branco utiliza todo o saldo disponível após a perda declarada."
+                        >
+                          <Input
+                            id="equal-split-total-weight"
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            inputMode="decimal"
+                            value={equalTotalWeightKg}
+                            disabled={isSplitting}
+                            placeholder={`Todo o saldo (${formatWeightKgInput(availableWeightForEqualSplitKg)} kg)`}
+                            onChange={(event) => setEqualTotalWeightKg(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Tipo de produto / classe (lotes iguais)"
+                          htmlFor="equal-split-preset"
+                        >
+                          <Select
+                            id="equal-split-preset"
+                            value={equalPresetId}
+                            disabled={isSplitting}
+                            onChange={(event) => {
+                              const nextPreset = event.target.value as ProductClassId;
+                              setEqualPresetId(nextPreset);
+                              if (nextPreset === 'caco') {
+                                setEqualThicknessMm('');
+                              }
+                            }}
+                          >
+                            {PRODUCT_CLASS_PRESETS.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+
+                        <Field
+                          label="Produto / Variedade (lotes iguais)"
+                          htmlFor="equal-split-variety"
+                          required
+                          error={
+                            equalVariety.trim().length < 2
+                              ? 'Informe o produto / variedade (mínimo 2 caracteres).'
+                              : undefined
+                          }
+                        >
+                          <Input
+                            id="equal-split-variety"
+                            type="text"
+                            value={equalVariety}
+                            disabled={isSplitting}
+                            hasError={equalVariety.trim().length < 2}
+                            onChange={(event) => setEqualVariety(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Área por pedaço (m²)"
+                          htmlFor="equal-split-area"
+                        >
+                          <Input
+                            id="equal-split-area"
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            inputMode="decimal"
+                            value={equalAreaM2}
+                            disabled={isSplitting}
+                            hasError={!equalSplitAnalysis.densityCheck.valid}
+                            placeholder="Opcional"
+                            onChange={(event) => setEqualAreaM2(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Espessura (mm) (lotes iguais)"
+                          htmlFor="equal-split-thickness"
+                        >
+                          <Input
+                            id="equal-split-thickness"
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            inputMode="decimal"
+                            value={equalThicknessMm}
+                            disabled={isSplitting || equalPresetId === 'caco'}
+                            hasError={!equalSplitAnalysis.densityCheck.valid}
+                            placeholder={
+                              equalPresetId === 'caco' ? 'Em branco (caco)' : 'Opcional'
+                            }
+                            onChange={(event) => setEqualThicknessMm(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Peças por lote (lotes iguais)"
+                          htmlFor="equal-split-pieces"
+                        >
+                          <Input
+                            id="equal-split-pieces"
+                            type="number"
+                            step="1"
+                            min="1"
+                            inputMode="numeric"
+                            value={equalPieceCount}
+                            disabled={isSplitting}
+                            placeholder="Opcional"
+                            onChange={(event) => setEqualPieceCount(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Dimensões (cm) (lotes iguais)"
+                          htmlFor="equal-split-dimensions"
+                        >
+                          <Input
+                            id="equal-split-dimensions"
+                            type="text"
+                            value={equalDimensionsCm}
+                            disabled={isSplitting}
+                            placeholder="Ex.: 50 x 50 x 2"
+                            onChange={(event) => setEqualDimensionsCm(event.target.value)}
+                          />
+                        </Field>
+
+                        <Field
+                          label="Observações por lote (lotes iguais)"
+                          htmlFor="equal-split-notes"
+                        >
+                          <Input
+                            id="equal-split-notes"
+                            type="text"
+                            value={equalNotes}
+                            disabled={isSplitting}
+                            placeholder="Opcional"
+                            onChange={(event) => setEqualNotes(event.target.value)}
+                          />
+                        </Field>
+                      </div>
+
+                      <div
+                        data-testid="equal-split-preview"
+                        className="space-y-2 rounded-xl border border-[var(--stone-border)] bg-white p-3.5 text-xs"
+                      >
+                        {!equalSplitAnalysis.distribution.valid ? (
+                          <div
+                            role="alert"
+                            className="font-bold text-red-900"
+                          >
+                            {equalSplitAnalysis.distribution.error}
+                          </div>
+                        ) : (
+                          <>
+                            <p className="font-bold text-[#064e3b]">
+                              Serão gerados {equalSplitAnalysis.distribution.parts} lotes iguais de{' '}
+                              {formatQuantity(equalSplitAnalysis.distribution.weightPerPartKg, 'kg')}{' '}
+                              cada (total{' '}
+                              {formatQuantity(equalSplitAnalysis.distribution.allocatedTotalKg, 'kg')}
+                              ).
+                            </p>
+                            {equalSplitAnalysis.distribution.roundingRemainderKg > 0 ? (
+                              <p className="font-semibold text-amber-900">
+                                Sobra de arredondamento:{' '}
+                                {formatQuantity(
+                                  equalSplitAnalysis.distribution.roundingRemainderKg,
+                                  'kg',
+                                )}{' '}
+                                permanecerá no saldo livre do bloco (você pode ajustar o último lote ou somar à perda declarada).
+                              </p>
+                            ) : null}
+                            {equalSplitAnalysis.densityCheck.status === 'valid' &&
+                            equalSplitAnalysis.densityCheck.densityKgM3 !== null ? (
+                              <p className="font-semibold text-[#064e3b]">
+                                Densidade aparente por lote:{' '}
+                                <span className="font-mono font-bold">
+                                  {equalSplitAnalysis.densityCheck.densityKgM3.toFixed(0)} kg/m³
+                                </span>{' '}
+                                (dentro da faixa física 2.200–3.100 kg/m³).
+                              </p>
+                            ) : equalSplitAnalysis.densityCheck.status === 'out_of_bounds' &&
+                              equalSplitAnalysis.densityCheck.message ? (
+                              <div role="alert" className="font-bold text-red-900">
+                                {equalSplitAnalysis.densityCheck.message}
+                              </div>
+                            ) : null}
+                          </>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isSplitting}
+                          onClick={() => setEqualSplitOpen(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          disabled={
+                            isSplitting ||
+                            !equalSplitAnalysis.distribution.valid ||
+                            !equalSplitAnalysis.densityCheck.valid ||
+                            equalVariety.trim().length < 2
+                          }
+                          onClick={handleGenerateEqualChildren}
+                        >
+                          Gerar{' '}
+                          {equalSplitAnalysis.distribution.valid
+                            ? equalSplitAnalysis.distribution.parts
+                            : MIN_EQUAL_SPLIT_PARTS}{' '}
+                          lotes iguais
+                        </Button>
+                      </div>
+                    </section>
+                  ) : null}
 
                   {childRows.map((row, idx) => {
                     const preset = getPresetById(row.presetId);

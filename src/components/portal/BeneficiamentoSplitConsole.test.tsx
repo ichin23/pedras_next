@@ -682,6 +682,114 @@ describe('BeneficiamentoSplitConsole', () => {
     );
   });
 
+  it('generates X equal child lots accounting for declared waste, updates Saldo do Bloco, and submits all equal lots', async () => {
+    mockSplitCertificateAction.mockResolvedValueOnce({
+      ok: true,
+      message: '4 lote(s) filho(s) emitido(s) com sucesso.',
+      split: {
+        splitBatchId: '60000000-0000-4000-8000-000000000105',
+        parentCertificateId: PARENT_BLOCK_RAW.id,
+        parentCertificateCode: PARENT_BLOCK_RAW.certificate_code,
+        formattedParentCode: formatCertificateCode(PARENT_BLOCK_RAW.certificate_code),
+        parentStatus: 'split_exhausted',
+        initialWeightKg: 1000,
+        allocatedWeightKg: 900,
+        wasteWeightKg: 100,
+        remainingWeightKg: 0,
+        idempotentReplay: false,
+        children: [],
+      },
+    });
+
+    render(
+      <BeneficiamentoSplitConsole
+        company={COMPANY}
+        certificates={[PARENT_BLOCK_RAW]}
+        splits={[]}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    // PARENT_BLOCK_RAW has 650 kg remaining; declare 50 kg waste -> 600 kg available
+    fireEvent.change(screen.getByLabelText(/Perda de corte declarada/i), {
+      target: { value: '50' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Dividir em pedaços iguais/i }),
+    );
+    const panel = screen.getByTestId('equal-split-panel');
+
+    fireEvent.click(within(panel).getByRole('button', { name: '4x' }));
+    expect(within(panel).getByTestId('equal-split-preview')).toHaveTextContent(
+      /Serão gerados 4 lotes iguais de 150 kg cada \(total 600 kg\)/i,
+    );
+
+    fireEvent.click(
+      within(panel).getByRole('button', { name: /Gerar 4 lotes iguais/i }),
+    );
+
+    expect(screen.queryByTestId('equal-split-panel')).not.toBeInTheDocument();
+    for (let i = 0; i < 4; i += 1) {
+      const row = screen.getByTestId(`split-child-row-${i}`);
+      expect(within(row).getByLabelText(/Peso do lote filho/i)).toHaveValue(150);
+    }
+
+    const metricsPanel = screen.getByTestId('saldo-bloco-metrics');
+    expect(within(metricsPanel).getByText('0 kg')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirmar Desdobramento/i }),
+    );
+
+    await waitFor(() => expect(mockSplitCertificateAction).toHaveBeenCalledTimes(1));
+    const submitted = mockSplitCertificateAction.mock.calls[0][0];
+    expect(submitted.declaredWasteKg).toBe('50');
+    expect(submitted.children).toHaveLength(4);
+    expect(submitted.children.map((c: { weightKg: string }) => c.weightKg)).toEqual([
+      '150',
+      '150',
+      '150',
+      '150',
+    ]);
+  });
+
+  it('shows rounding remainder without over-allocating and blocks total weight exceeding available balance in equal-split panel', () => {
+    render(
+      <BeneficiamentoSplitConsole
+        company={COMPANY}
+        certificates={[PARENT_BLOCK_RAW]}
+        splits={[]}
+        companyNamesById={COMPANY_NAMES_BY_ID}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Dividir em pedaços iguais/i }),
+    );
+    const panel = screen.getByTestId('equal-split-panel');
+
+    fireEvent.change(within(panel).getByLabelText(/Quantidade de pedaços iguais/i), {
+      target: { value: '3' },
+    });
+
+    const preview = within(panel).getByTestId('equal-split-preview');
+    expect(preview).toHaveTextContent(
+      /Serão gerados 3 lotes iguais de 216,666 kg cada \(total 649,998 kg\)/i,
+    );
+    expect(preview).toHaveTextContent(/Sobra de arredondamento: 0,002 kg/i);
+
+    fireEvent.change(within(panel).getByLabelText(/Peso total a dividir/i), {
+      target: { value: '700' },
+    });
+    expect(within(preview).getByRole('alert')).toHaveTextContent(
+      /excede o saldo disponível após perda/i,
+    );
+    expect(
+      within(panel).getByRole('button', { name: /Gerar 2 lotes iguais/i }),
+    ).toBeDisabled();
+  });
+
   it('keeps BeneficiamentoSplitConsole free of Node built-ins and server/admin imports while pinning America/Sao_Paulo timezone', () => {
     const source = fs.readFileSync(
       path.join(process.cwd(), 'src/components/portal/BeneficiamentoSplitConsole.tsx'),
