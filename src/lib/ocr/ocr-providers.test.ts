@@ -55,6 +55,7 @@ vi.mock('@google/genai', () => ({
   },
 }));
 
+import nextConfig from '../../../next.config';
 import {
   OCR_COST_BRL_PER_1K,
   buildProviderResult,
@@ -433,6 +434,49 @@ describe('Tesseract browser & Node separation and preprocessing', () => {
 
     const createArgs = mockCreateWorker.mock.calls[0];
     expect(String(createArgs?.[2]?.langPath ?? '')).toMatch(/tessdata/);
+    expect(typeof createArgs?.[2]?.errorHandler).toBe('function');
+  });
+
+  it('next.config.ts includes explicit tesseract Node worker and core files without browser wasm.js', () => {
+    const includes = nextConfig.outputFileTracingIncludes?.['/api/ocr'] ?? [];
+
+    expect(includes.some((entry) => entry.includes('tesseract.js/src'))).toBe(true);
+    expect(
+      includes.some((entry) => entry.includes('tesseract.js-core/tesseract-core-relaxedsimd.js')),
+    ).toBe(true);
+    expect(includes.some((entry) => entry.includes('tesseract.js-core/*.wasm'))).toBe(true);
+    expect(includes.some((entry) => entry.includes('wasm-feature-detect'))).toBe(true);
+    expect(includes.some((entry) => entry.includes('bmp-js'))).toBe(true);
+    expect(includes.some((entry) => entry.includes('tesseract.js-core/**/*'))).toBe(false);
+    expect(includes.some((entry) => entry.includes('.wasm.js'))).toBe(false);
+  });
+
+  it('tesseract-node.ts passes errorHandler and returns structured error when errorHandler fires while createWorker is pending', async () => {
+    const samplePng = await createSamplePngBuffer(true);
+    mockCreateWorker.mockImplementationOnce(
+      (
+        _lang: string,
+        _oem: number,
+        workerOptions?: { errorHandler?: (err: unknown) => void },
+      ) =>
+        new Promise(() => {
+          queueMicrotask(() => {
+            workerOptions?.errorHandler?.('worker initialization failed');
+          });
+        }),
+    );
+
+    const result = await recognizeWithTesseractNode({
+      buffer: samplePng,
+      mimeType: 'image/png',
+      expectedCode: VALID_CODE,
+    });
+
+    expect(result.providerId).toBe('tesseract');
+    expect(result.enabled).toBe(true);
+    expect(result.validDamm).toBe(false);
+    expect(result.error).toContain('worker initialization failed');
+    expect(mockWorkerTerminate).not.toHaveBeenCalled();
   });
 
   it('rejects cloud and Node adapters when globalThis.window is defined (T-01-03)', async () => {

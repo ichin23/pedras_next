@@ -103,10 +103,35 @@ export async function recognizeWithTesseractNode(
         .toBuffer();
     }
 
-    worker = await workerFactory(lang, OEM.LSTM_ONLY, {
+    let workerCreationAborted = false;
+    let rejectWorkerError!: (err: Error) => void;
+    const workerErrorPromise = new Promise<never>((_resolve, reject) => {
+      rejectWorkerError = reject;
+    });
+    // Prevent unhandled rejection when worker creation resolves before any later errorHandler call.
+    workerErrorPromise.catch(() => {});
+
+    const rawWorkerPromise = workerFactory(lang, OEM.LSTM_ONLY, {
       ...(langPath ? { langPath } : {}),
       cacheMethod: 'none',
+      errorHandler: (err: unknown) => {
+        rejectWorkerError(err instanceof Error ? err : new Error(String(err)));
+      },
     });
+    rawWorkerPromise
+      .then((lateWorker) => {
+        if (workerCreationAborted) {
+          void lateWorker.terminate();
+        }
+      })
+      .catch(() => {});
+
+    try {
+      worker = await Promise.race([workerErrorPromise, rawWorkerPromise]);
+    } catch (raceError) {
+      workerCreationAborted = true;
+      throw raceError;
+    }
 
     await worker.setParameters({
       tessedit_char_whitelist: '0123456789-',
