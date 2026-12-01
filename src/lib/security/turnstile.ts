@@ -1,9 +1,20 @@
 import 'server-only';
 
 export const DEV_TURNSTILE_BYPASS_TOKEN = 'dev-turnstile-ok';
+export const MAX_TURNSTILE_TOKEN_LENGTH = 2048;
+
+export const TURNSTILE_ACTIONS = {
+  consumerClaim: 'consumer_claim',
+  companySignup: 'company_signup',
+  portalLogin: 'portal_login',
+} as const;
+
+export type TurnstileAction = (typeof TURNSTILE_ACTIONS)[keyof typeof TURNSTILE_ACTIONS];
+
 const TEST_DUMMY_TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 const SITEVERIFY_ENDPOINT = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const VERIFY_TIMEOUT_MS = 5_000;
+const VERIFY_TIMEOUT_MS = 10_000;
+const LOCAL_ONLY_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 
 export type TurnstileVerifyResult =
   | {
@@ -19,27 +30,70 @@ export type TurnstileVerifyResult =
 type TurnstileEnv = Record<string, string | undefined>;
 
 /**
- * Verifies a Cloudflare Turnstile challenge response on the server. Fails closed in
- * production if TURNSTILE_SECRET_KEY is unset; allows deterministic dev/test bypass tokens
- * only outside production when TURNSTILE_SECRET_KEY is not configured.
+ * Parses `TURNSTILE_HOSTNAMES` into normalized lowercase hostnames, stripping optional
+ * schemes/paths/ports and excluding local-only hostnames in production.
+ */
+export function resolveExpectedHostnames(env: TurnstileEnv = process.env): Set<string> {
+  const raw = env.TURNSTILE_HOSTNAMES ?? '';
+  const hostnames = new Set<string>();
+
+  for (const part of raw.split(',')) {
+    let candidate = part.trim().toLowerCase();
+    if (!candidate) {
+      continue;
+    }
+
+    candidate = candidate.replace(/^https?:\/\//, '');
+    candidate = candidate.split('/')[0] ?? '';
+    candidate = candidate.split(':')[0] ?? '';
+    candidate = candidate.trim();
+
+    if (!candidate) {
+      continue;
+    }
+
+    if (env.NODE_ENV === 'production' && LOCAL_ONLY_HOSTNAMES.has(candidate)) {
+      continue;
+    }
+
+    hostnames.add(candidate);
+  }
+
+  return hostnames;
+}
+
+/**
+ * Verifies a Cloudflare Turnstile challenge response on the server.
+ * Requires `success === true`, matching `action`, and an allowlisted `hostname` from
+ * `TURNSTILE_HOSTNAMES`. Fails closed in production if secret or hostnames are unset;
+ * allows deterministic dev/test bypass tokens only outside production without a secret.
  */
 export async function verifyTurnstileToken(params: {
   token: string;
+  expectedAction: TurnstileAction;
   remoteIp?: string;
   env?: TurnstileEnv;
   fetchImpl?: typeof fetch;
 }): Promise<TurnstileVerifyResult> {
-  const token = params.token.trim();
+  const token = typeof params.token === 'string' ? params.token.trim() : '';
   if (!token) {
     return {
       ok: false,
       reason: 'missing_token',
-      error: 'Confirme a verificação de segurança Turnstile antes de reivindicar.',
+      error: 'Confirme a verificação de segurança Turnstile antes de continuar.',
+    };
+  }
+
+  if (token.length > MAX_TURNSTILE_TOKEN_LENGTH) {
+    return {
+      ok: false,
+      reason: 'rejected',
+      error: 'Token de verificação de segurança inválido.',
     };
   }
 
   const env = params.env ?? process.env;
-  const secretKey = env.TURNSTILE_SECRET_KEY?.trim();
+  const secretKey = (env.TURNSTILE_SECRET_KEY ?? env.TURNSTILE_SECRET)?.trim();
 
   if (!secretKey) {
     if (env.NODE_ENV === 'production') {
@@ -59,6 +113,16 @@ export async function verifyTurnstileToken(params: {
       ok: false,
       reason: 'rejected',
       error: 'Token de verificação de segurança inválido.',
+    };
+  }
+
+  const expectedHostnames = resolveExpectedHostnames(env);
+  if (expectedHostnames.size === 0) {
+    return {
+      ok: false,
+      reason: 'not_configured',
+      error:
+        'Verificação antibot Turnstile indisponível no momento. Tente novamente mais tarde.',
     };
   }
 
@@ -91,11 +155,22 @@ export async function verifyTurnstileToken(params: {
       };
     }
 
-    const payload = (await response.json().catch(() => null)) as
-      | { success?: boolean }
-      | null;
+    const payload = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+      'error-codes'?: string[];
+    } | null;
 
-    if (!payload || payload.success !== true) {
+    const hostname =
+      typeof payload?.hostname === 'string' ? payload.hostname.trim().toLowerCase() : '';
+
+    if (
+      !payload ||
+      payload.success !== true ||
+      payload.action !== params.expectedAction ||
+      !expectedHostnames.has(hostname)
+    ) {
       return {
         ok: false,
         reason: 'rejected',

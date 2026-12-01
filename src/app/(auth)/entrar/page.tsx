@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useActionState } from 'react';
+import { Suspense, useActionState, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AlertTriangle, Building2, LogIn } from 'lucide-react';
 import { signInAction, type AuthActionState } from '@/app/(auth)/actions';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import {
   Button,
   Card,
@@ -22,6 +23,15 @@ function SignInFormContent() {
   const searchParams = useSearchParams();
   const nextParam = searchParams.get('next') ?? '';
   const [state, formAction, isPending] = useActionState(signInAction, INITIAL_STATE);
+  const [prevState, setPrevState] = useState(state);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
+
+  if (state !== prevState) {
+    setPrevState(state);
+    setTurnstileToken('');
+    setTurnstileResetSignal((prev) => prev + 1);
+  }
 
   return (
     <Card>
@@ -81,6 +91,13 @@ function SignInFormContent() {
               hasError={Boolean(state.fieldErrors?.password)}
             />
           </Field>
+
+          <TurnstileWidget
+            action="portal_login"
+            token={turnstileToken}
+            onTokenChange={setTurnstileToken}
+            resetSignal={turnstileResetSignal}
+          />
 
           <Button
             type="submit"

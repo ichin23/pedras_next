@@ -76,7 +76,8 @@ export const publicClaimRequestSchema = z.object({
   turnstileToken: z
     .string({ error: 'Confirme a verificação de segurança Turnstile.' })
     .trim()
-    .min(1, 'Confirme a verificação de segurança antes de reivindicar.'),
+    .min(1, 'Confirme a verificação de segurança antes de reivindicar.')
+    .max(2048, 'Token de verificação de segurança inválido.'),
 });
 
 export type PublicClaimRequestInput = z.infer<typeof publicClaimRequestSchema>;

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { checkPublicClaimRateLimit, extractClientIp } from '@/lib/security/rate-limit';
-import { verifyTurnstileToken } from '@/lib/security/turnstile';
+import { TURNSTILE_ACTIONS, verifyTurnstileToken } from '@/lib/security/turnstile';
 import { publicClaimRequestSchema } from '@/lib/validation/claim';
 import {
   parsePublicLookupCode,
@@ -108,7 +108,19 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const parsed = publicClaimRequestSchema.safeParse(body);
+  const normalizedBody =
+    body &&
+    typeof body === 'object' &&
+    !Array.isArray(body) &&
+    !('turnstileToken' in body) &&
+    typeof (body as Record<string, unknown>)['cf-turnstile-response'] === 'string'
+      ? {
+          ...(body as Record<string, unknown>),
+          turnstileToken: (body as Record<string, unknown>)['cf-turnstile-response'],
+        }
+      : body;
+
+  const parsed = publicClaimRequestSchema.safeParse(normalizedBody);
   if (!parsed.success) {
     return NextResponse.json(
       {
@@ -135,6 +147,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const turnstileResult = await verifyTurnstileToken({
     token: parsed.data.turnstileToken,
+    expectedAction: TURNSTILE_ACTIONS.consumerClaim,
     remoteIp: clientIp,
   });
 

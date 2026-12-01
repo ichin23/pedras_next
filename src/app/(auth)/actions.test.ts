@@ -8,6 +8,7 @@ const {
   mockRevalidatePath,
   mockCreateServerSupabaseClient,
   mockGetAuthenticatedContext,
+  mockVerifyTurnstileToken,
 } = vi.hoisted(() => ({
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -15,7 +16,10 @@ const {
   mockRevalidatePath: vi.fn(),
   mockCreateServerSupabaseClient: vi.fn(),
   mockGetAuthenticatedContext: vi.fn(),
+  mockVerifyTurnstileToken: vi.fn(),
 }));
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('next/navigation', () => ({
   redirect: mockRedirect,
@@ -24,6 +28,20 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/cache', () => ({
   revalidatePath: mockRevalidatePath,
 }));
+
+vi.mock('next/headers', () => ({
+  headers: vi.fn(async () => new Headers({ 'x-forwarded-for': '203.0.113.55' })),
+}));
+
+vi.mock('@/lib/security/turnstile', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/security/turnstile')>(
+    '@/lib/security/turnstile',
+  );
+  return {
+    ...actual,
+    verifyTurnstileToken: mockVerifyTurnstileToken,
+  };
+});
 
 vi.mock('@/lib/supabase/server', () => ({
   createServerSupabaseClient: mockCreateServerSupabaseClient,
@@ -69,6 +87,7 @@ function buildValidCompanyFields(overrides: Record<string, string> = {}) {
     municipality: 'São Thomé das Letras',
     desiredRole: 'mineradora',
     quarryRegistry: 'ANM-MG-830.114/2021',
+    'cf-turnstile-response': 'dev-turnstile-ok',
     ...overrides,
   };
 }
@@ -94,6 +113,7 @@ function makeContext(overrides: Partial<AuthenticatedContext> = {}): Authenticat
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockVerifyTurnstileToken.mockResolvedValue({ ok: true, mode: 'dev_bypass' });
 });
 
 describe('Auth & Onboarding Server Actions (src/app/(auth)/actions.ts)', () => {
@@ -107,6 +127,34 @@ describe('Auth & Onboarding Server Actions (src/app/(auth)/actions.ts)', () => {
       expect(result.error).toBeTruthy();
       expect(result.fieldErrors?.email).toBeDefined();
       expect(result.fieldErrors?.password).toBeDefined();
+      expect(mockVerifyTurnstileToken).not.toHaveBeenCalled();
+      expect(mockCreateServerSupabaseClient).not.toHaveBeenCalled();
+    });
+
+    it('blocks signInWithPassword when Turnstile verification fails for portal_login', async () => {
+      mockVerifyTurnstileToken.mockResolvedValueOnce({
+        ok: false,
+        reason: 'rejected',
+        error: 'Verificação de segurança Turnstile recusada ou expirada. Tente novamente.',
+      });
+
+      const result = await signInAction(
+        {},
+        makeFormData({
+          email: 'operador@serrabranca.com.br',
+          password: 'PedraDev!2026',
+          'cf-turnstile-response': 'bad-token',
+        }),
+      );
+
+      expect(mockVerifyTurnstileToken).toHaveBeenCalledWith({
+        token: 'bad-token',
+        expectedAction: 'portal_login',
+        remoteIp: '203.0.113.55',
+      });
+      expect(result).toEqual({
+        error: 'Verificação de segurança Turnstile recusada ou expirada. Tente novamente.',
+      });
       expect(mockCreateServerSupabaseClient).not.toHaveBeenCalled();
     });
 
@@ -120,9 +168,18 @@ describe('Auth & Onboarding Server Actions (src/app/(auth)/actions.ts)', () => {
 
       const result = await signInAction(
         {},
-        makeFormData({ email: 'operador@serrabranca.com.br', password: 'wrong' }),
+        makeFormData({
+          email: 'operador@serrabranca.com.br',
+          password: 'wrong',
+          'cf-turnstile-response': 'dev-turnstile-ok',
+        }),
       );
 
+      expect(mockVerifyTurnstileToken).toHaveBeenCalledWith({
+        token: 'dev-turnstile-ok',
+        expectedAction: 'portal_login',
+        remoteIp: '203.0.113.55',
+      });
       expect(result).toEqual({ error: 'E-mail ou senha inválidos.' });
       expect(mockRedirect).not.toHaveBeenCalled();
     });
@@ -409,6 +466,58 @@ describe('Auth & Onboarding Server Actions (src/app/(auth)/actions.ts)', () => {
         makeFormData(buildFullOnboardingFields()),
       );
       expect(companyResult.existingAccountRedirect).toBe('/painel');
+      expect(signUp).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it('blocks signUp and submit_company_onboarding RPC when Turnstile fails for company_signup', async () => {
+      const signUp = vi.fn();
+      const rpc = vi.fn();
+      mockCreateServerSupabaseClient.mockResolvedValue({
+        auth: { signUp },
+        rpc,
+      });
+
+      mockGetAuthenticatedContext.mockResolvedValueOnce(null);
+      mockVerifyTurnstileToken.mockResolvedValueOnce({
+        ok: false,
+        reason: 'missing_token',
+        error: 'Confirme a verificação de segurança Turnstile antes de continuar.',
+      });
+
+      const unauthBlocked = await submitCompanyOnboardingAction(
+        {},
+        makeFormData(buildFullOnboardingFields({ 'cf-turnstile-response': '' })),
+      );
+      expect(mockVerifyTurnstileToken).toHaveBeenCalledWith({
+        token: '',
+        expectedAction: 'company_signup',
+        remoteIp: '203.0.113.55',
+      });
+      expect(unauthBlocked).toEqual({
+        error: 'Confirme a verificação de segurança Turnstile antes de continuar.',
+      });
+      expect(signUp).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+
+      mockGetAuthenticatedContext.mockResolvedValueOnce(
+        makeContext({ isPlatformAdmin: false, company: null }),
+      );
+      mockVerifyTurnstileToken.mockResolvedValueOnce({
+        ok: false,
+        reason: 'rejected',
+        error: 'Verificação de segurança Turnstile recusada ou expirada. Tente novamente.',
+      });
+
+      const retryBlocked = await submitCompanyOnboardingAction(
+        {},
+        makeFormData(buildValidCompanyFields({ 'cf-turnstile-response': 'bad-tok' })),
+      );
+      expect(retryBlocked).toEqual({
+        error: 'Verificação de segurança Turnstile recusada ou expirada. Tente novamente.',
+        authenticatedWithoutCompany: true,
+        authenticatedEmail: 'operador@serrabranca.com.br',
+      });
       expect(signUp).not.toHaveBeenCalled();
       expect(rpc).not.toHaveBeenCalled();
     });

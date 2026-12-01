@@ -15,6 +15,7 @@ import {
   type AuthActionState,
   type OnboardingSessionStatus,
 } from '@/app/(auth)/actions';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import {
   Badge,
   Button,
@@ -41,6 +42,7 @@ export default function CadastroEmpresaPage() {
     submitCompanyOnboardingAction,
     INITIAL_STATE,
   );
+  const [prevState, setPrevState] = useState(state);
   const [sessionStatus, setSessionStatus] = useState<OnboardingSessionStatus>({
     status: 'unauthenticated',
   });
@@ -53,6 +55,14 @@ export default function CadastroEmpresaPage() {
   const [desiredRole, setDesiredRole] = useState<(typeof COMPANY_ROLES)[number]>('mineradora');
   const [quarryRegistry, setQuarryRegistry] = useState('');
   const [email, setEmail] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
+
+  if (state !== prevState) {
+    setPrevState(state);
+    setTurnstileToken('');
+    setTurnstileResetSignal((prev) => prev + 1);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -402,6 +412,13 @@ export default function CadastroEmpresaPage() {
                 </div>
               </div>
             ) : null}
+
+            <TurnstileWidget
+              action="company_signup"
+              token={turnstileToken}
+              onTokenChange={setTurnstileToken}
+              resetSignal={turnstileResetSignal}
+            />
 
             <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-[var(--stone-muted)]">

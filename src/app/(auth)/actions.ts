@@ -1,9 +1,12 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getAuthenticatedContext } from '@/lib/auth/session';
+import { extractClientIpFromHeaders } from '@/lib/security/rate-limit';
+import { TURNSTILE_ACTIONS, verifyTurnstileToken } from '@/lib/security/turnstile';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { companyOnboardingSchema, signInSchema } from '@/lib/validation/governance';
 
@@ -84,6 +87,16 @@ function mapOnboardingRpcError(error: { code?: string; message?: string }): stri
   return 'Não foi possível registrar os dados da empresa agora. Tente novamente.';
 }
 
+async function getActionClientIp(): Promise<string | undefined> {
+  try {
+    const headerStore = await headers();
+    const clientIp = extractClientIpFromHeaders(headerStore);
+    return clientIp === 'anonymous' ? undefined : clientIp;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function signInAction(
   _prevState: AuthActionState,
   formData: FormData,
@@ -101,6 +114,19 @@ export async function signInAction(
     return {
       error: 'Revise seu e-mail e senha antes de continuar.',
       fieldErrors: extractFieldErrors(parsed.error),
+    };
+  }
+
+  const turnstileToken = String(formData.get('cf-turnstile-response') ?? '');
+  const turnstileResult = await verifyTurnstileToken({
+    token: turnstileToken,
+    expectedAction: TURNSTILE_ACTIONS.portalLogin,
+    remoteIp: await getActionClientIp(),
+  });
+
+  if (!turnstileResult.ok) {
+    return {
+      error: turnstileResult.error,
     };
   }
 
@@ -197,6 +223,21 @@ export async function submitCompanyOnboardingAction(
       };
     }
 
+    const turnstileToken = String(formData.get('cf-turnstile-response') ?? '');
+    const turnstileResult = await verifyTurnstileToken({
+      token: turnstileToken,
+      expectedAction: TURNSTILE_ACTIONS.companySignup,
+      remoteIp: await getActionClientIp(),
+    });
+
+    if (!turnstileResult.ok) {
+      return {
+        error: turnstileResult.error,
+        authenticatedWithoutCompany: true,
+        authenticatedEmail,
+      };
+    }
+
     const supabase = await createServerSupabaseClient();
     const { error: rpcError } = await supabase.rpc('submit_company_onboarding', {
       p_legal_name: parsedDetails.data.legalName,
@@ -232,6 +273,19 @@ export async function submitCompanyOnboardingAction(
     return {
       error: 'Revise os campos destacados antes de enviar.',
       fieldErrors: extractFieldErrors(parsedOnboarding.error),
+    };
+  }
+
+  const turnstileToken = String(formData.get('cf-turnstile-response') ?? '');
+  const turnstileResult = await verifyTurnstileToken({
+    token: turnstileToken,
+    expectedAction: TURNSTILE_ACTIONS.companySignup,
+    remoteIp: await getActionClientIp(),
+  });
+
+  if (!turnstileResult.ok) {
+    return {
+      error: turnstileResult.error,
     };
   }
 

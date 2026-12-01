@@ -32,8 +32,8 @@ const upstashLimiters = new Map<string, Ratelimit>();
 /**
  * Extracts a best-effort client IP from reverse-proxy / CDN headers.
  */
-export function extractClientIp(request: Request): string {
-  const xff = request.headers.get('x-forwarded-for');
+export function extractClientIpFromHeaders(headersList: Pick<Headers, 'get'>): string {
+  const xff = headersList.get('x-forwarded-for');
   if (xff) {
     const first = xff.split(',')[0]?.trim();
     if (first) {
@@ -41,17 +41,24 @@ export function extractClientIp(request: Request): string {
     }
   }
 
-  const realIp = request.headers.get('x-real-ip')?.trim();
+  const realIp = headersList.get('x-real-ip')?.trim();
   if (realIp) {
     return realIp;
   }
 
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim();
+  const cfIp = headersList.get('cf-connecting-ip')?.trim();
   if (cfIp) {
     return cfIp;
   }
 
   return 'anonymous';
+}
+
+/**
+ * Extracts a best-effort client IP from a Request object's headers.
+ */
+export function extractClientIp(request: Request): string {
+  return extractClientIpFromHeaders(request.headers);
 }
 
 /**

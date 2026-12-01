@@ -2,7 +2,6 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Turnstile } from '@marsidev/react-turnstile';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,6 +19,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { StoneEdgeOcrCapture } from '@/components/ocr/StoneEdgeOcrCapture';
+import { TurnstileWidget } from '@/components/security/TurnstileWidget';
 import { StoneEdgeStamp } from '@/components/ui/StoneEdgeStamp';
 import {
   Badge,
@@ -57,8 +57,6 @@ export interface PublicVerificationConsoleProps {
   certCodeLength?: number;
   turnstileSiteKey?: string;
 }
-
-const LOCAL_TURNSTILE_BYPASS_TOKEN = 'dev-turnstile-ok';
 
 const BRT_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -146,8 +144,6 @@ export function PublicVerificationConsole({
   turnstileSiteKey,
 }: PublicVerificationConsoleProps) {
   const activeCodeLength = certCodeLength ?? getCertCodeLength();
-  const effectiveSiteKey =
-    (turnstileSiteKey ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 
   const normalizedInitial = normalizeCertificateDigits(initialCode).slice(0, activeCodeLength);
   const [codeInput, setCodeInput] = useState(
@@ -163,6 +159,7 @@ export function PublicVerificationConsole({
   const [lookupResult, setLookupResult] = useState<PublicLookupResult | null>(initialResult);
   const [claimPin, setClaimPin] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetSignal, setTurnstileResetSignal] = useState(0);
   const [isClaimSubmitting, setIsClaimSubmitting] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
   const [justClaimedCode, setJustClaimedCode] = useState<string | null>(null);
@@ -173,6 +170,7 @@ export function PublicVerificationConsole({
     setCodeInput(clean ? formatCertificateCode(clean) : '');
     setClaimPin('');
     setTurnstileToken('');
+    setTurnstileResetSignal((prev) => prev + 1);
     setClaimError(null);
     setJustClaimedCode(null);
   }
@@ -183,6 +181,7 @@ export function PublicVerificationConsole({
     setErrorMessage(initialResult && !initialResult.found ? initialResult.message : null);
     setClaimPin('');
     setTurnstileToken('');
+    setTurnstileResetSignal((prev) => prev + 1);
     setClaimError(null);
   }
 
@@ -309,6 +308,8 @@ export function PublicVerificationConsole({
         | null;
 
       if (!response.ok || !body?.ok) {
+        setTurnstileToken('');
+        setTurnstileResetSignal((prev) => prev + 1);
         setClaimError(
           body?.error ?? 'Não foi possível concluir a reivindicação do certificado.',
         );
@@ -318,6 +319,7 @@ export function PublicVerificationConsole({
       setJustClaimedCode(foundData.certificate.certificate_code);
       setClaimPin('');
       setTurnstileToken('');
+      setTurnstileResetSignal((prev) => prev + 1);
 
       if (body.lookup) {
         const refreshed = parsePublicLookupRpcPayload(body.lookup);
@@ -343,6 +345,8 @@ export function PublicVerificationConsole({
         },
       });
     } catch {
+      setTurnstileToken('');
+      setTurnstileResetSignal((prev) => prev + 1);
       setClaimError('Falha de conexão ao registrar a reivindicação. Tente novamente.');
     } finally {
       setIsClaimSubmitting(false);
@@ -647,34 +651,18 @@ export function PublicVerificationConsole({
                     />
                   </div>
 
-                  {effectiveSiteKey ? (
-                    <div className="pt-1">
-                      <Turnstile
-                        siteKey={effectiveSiteKey}
-                        onSuccess={(token) => {
-                          setTurnstileToken(token);
-                          setClaimError(null);
-                        }}
-                        onExpire={() => setTurnstileToken('')}
-                        onError={() => setTurnstileToken('')}
-                      />
-                    </div>
-                  ) : (
-                    <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-[8px] border border-[var(--stone-border-strong)] bg-[var(--stone-surface)] px-3.5 py-2.5 text-xs font-medium text-[var(--foreground)]">
-                      <input
-                        type="checkbox"
-                        checked={turnstileToken === LOCAL_TURNSTILE_BYPASS_TOKEN}
-                        onChange={(e) => {
-                          setTurnstileToken(
-                            e.target.checked ? LOCAL_TURNSTILE_BYPASS_TOKEN : '',
-                          );
-                          setClaimError(null);
-                        }}
-                        className="h-4 w-4 accent-[var(--stone-emerald)]"
-                      />
-                      <span>Confirmar verificação antibot Turnstile</span>
-                    </label>
-                  )}
+                  <TurnstileWidget
+                    action="consumer_claim"
+                    siteKey={turnstileSiteKey}
+                    token={turnstileToken}
+                    onTokenChange={(nextToken) => {
+                      setTurnstileToken(nextToken);
+                      if (nextToken) {
+                        setClaimError(null);
+                      }
+                    }}
+                    resetSignal={turnstileResetSignal}
+                  />
 
                   {claimError ? (
                     <div

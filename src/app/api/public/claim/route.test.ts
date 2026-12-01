@@ -22,6 +22,11 @@ vi.mock('@/lib/security/rate-limit', () => ({
 }));
 
 vi.mock('@/lib/security/turnstile', () => ({
+  TURNSTILE_ACTIONS: {
+    consumerClaim: 'consumer_claim',
+    companySignup: 'company_signup',
+    portalLogin: 'portal_login',
+  },
   verifyTurnstileToken: mockVerifyTurnstileToken,
 }));
 
@@ -94,7 +99,34 @@ describe('POST /api/public/claim', () => {
       makeJsonRequest({ code: VALID_CODE, pin: '123456', turnstileToken: 'invalid-tok' }),
     );
     expect(badTurnstile.status).toBe(403);
+    expect(mockVerifyTurnstileToken).toHaveBeenCalledWith({
+      token: 'invalid-tok',
+      expectedAction: 'consumer_claim',
+      remoteIp: '203.0.113.10',
+    });
     expect(mockCreateAdminSupabaseClient).not.toHaveBeenCalled();
+  });
+
+  it('accepts cf-turnstile-response as an alias for turnstileToken', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { ok: false, reason: 'invalid_pin', certificate_code: VALID_CODE },
+      error: null,
+    });
+
+    const res = await POST(
+      makeJsonRequest({
+        code: VALID_CODE,
+        pin: '123456',
+        'cf-turnstile-response': 'cf-alias-token',
+      }),
+    );
+
+    expect(res.status).toBe(400);
+    expect(mockVerifyTurnstileToken).toHaveBeenCalledWith({
+      token: 'cf-alias-token',
+      expectedAction: 'consumer_claim',
+      remoteIp: '203.0.113.10',
+    });
   });
 
   it('maps invalid_pin (400), already_claimed (409), and successful claim + lookup refresh (200)', async () => {

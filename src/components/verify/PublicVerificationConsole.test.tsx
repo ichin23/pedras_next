@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { forwardRef, useImperativeHandle } from 'react';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +10,40 @@ import {
   type PublicLookupFoundData,
 } from '@/lib/validation/public-lookup';
 
-const { mockCropStoneEdgeStrip, mockFetch } = vi.hoisted(() => ({
-  mockCropStoneEdgeStrip: vi.fn(),
-  mockFetch: vi.fn(),
+const { mockCropStoneEdgeStrip, mockFetch, mockTurnstileReset, mockTurnstileRender } = vi.hoisted(
+  () => ({
+    mockCropStoneEdgeStrip: vi.fn(),
+    mockFetch: vi.fn(),
+    mockTurnstileReset: vi.fn(),
+    mockTurnstileRender: vi.fn(),
+  }),
+);
+
+vi.mock('@marsidev/react-turnstile', () => ({
+  Turnstile: forwardRef(function MockTurnstile(
+    props: {
+      siteKey: string;
+      options?: { action?: string };
+      onSuccess?: (token: string) => void;
+    },
+    ref: React.ForwardedRef<{ reset: () => void } | undefined>,
+  ) {
+    mockTurnstileRender(props);
+    useImperativeHandle(ref, () => ({
+      reset: mockTurnstileReset,
+    }));
+    return (
+      <button
+        type="button"
+        data-testid="mock-turnstile-widget"
+        data-sitekey={props.siteKey}
+        data-action={props.options?.action ?? ''}
+        onClick={() => props.onSuccess?.('mock-cf-token')}
+      >
+        Resolver Turnstile Mock
+      </button>
+    );
+  }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -510,6 +542,7 @@ describe('PublicVerificationConsole', () => {
         initialCode={CHILD_CODE}
         initialResult={readyLot}
         certCodeLength={10}
+        turnstileSiteKey=""
       />,
     );
 
@@ -543,6 +576,58 @@ describe('PublicVerificationConsole', () => {
       expect(screen.getByTestId('already-claimed-warning-banner')).toHaveTextContent(
         /possível clonagem/i,
       );
+    });
+  });
+
+  it('renders Turnstile widget with action consumer_claim and resets single-use token after failed claim', async () => {
+    const readyLot = buildFoundPayload({
+      certificate: {
+        ...buildFoundPayload().certificate,
+        status: 'ready_for_claim',
+      },
+      claim_info: {
+        is_claimed: false,
+        is_ready_for_claim: true,
+        claim_ready_at: '2026-11-26T09:00:00Z',
+        claimed_at: null,
+        seller_company: buildFoundPayload().current_custodian,
+      },
+    });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        ok: false,
+        reason: 'invalid_pin',
+        error: 'PIN de entrega incorreto.',
+      }),
+    });
+
+    render(
+      <PublicVerificationConsole
+        initialCode={CHILD_CODE}
+        initialResult={readyLot}
+        certCodeLength={10}
+        turnstileSiteKey="0x4AAAAAAGUV_URlaQF5-pyx"
+      />,
+    );
+
+    const widget = screen.getByTestId('mock-turnstile-widget');
+    expect(widget).toHaveAttribute('data-sitekey', '0x4AAAAAAGUV_URlaQF5-pyx');
+    expect(widget).toHaveAttribute('data-action', 'consumer_claim');
+
+    fireEvent.change(screen.getByLabelText(/PIN de Entrega \(6 dígitos\)/i), {
+      target: { value: '999999' },
+    });
+    fireEvent.click(widget);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Confirmar Entrega e Travar Certificado/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('claim-error-alert')).toHaveTextContent('PIN de entrega incorreto.');
+      expect(mockTurnstileReset).toHaveBeenCalledTimes(1);
     });
   });
 
