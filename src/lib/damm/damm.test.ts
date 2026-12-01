@@ -135,6 +135,13 @@ describe('isValidDamm', () => {
     expect(isValidDamm(`${valid10.slice(0, 3)}-${valid10.slice(3, 6)}-${valid10.slice(6)}`, 10)).toBe(true);
     expect(isValidDamm('', 10)).toBe(false);
   });
+
+  it('allows the temporary pre-stamped demo code 1306076350 while keeping length and neighbor checks strict', () => {
+    expect(isValidDamm('1306076350', 10)).toBe(true);
+    expect(isValidDamm('130-607-6350', 10)).toBe(true);
+    expect(isValidDamm('1306076350', 12)).toBe(false);
+    expect(isValidDamm('1306076351', 10)).toBe(false);
+  });
 });
 
 describe('formatCertificateCode', () => {

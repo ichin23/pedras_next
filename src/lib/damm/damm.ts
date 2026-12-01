@@ -14,6 +14,11 @@ export interface DammCandidateMatch {
 const MAX_SCAN_DIGITS = 512;
 const MAX_CANDIDATES = 25;
 
+const DAMM_ALLOWLIST_CODES: ReadonlySet<string> = new Set([
+  // Temporary exception for pre-stamped physical demo stone (non-Damm check digit).
+  '1306076350',
+]);
+
 const SOURCE_PRIORITY: Record<DammCandidateSource, number> = {
   'exact-token': 0,
   'joined-digits': 1,
@@ -87,6 +92,9 @@ export function isValidDamm(rawCode: string, expectedLength?: number): boolean {
   const digits = normalizeCertificateDigits(rawCode);
   if (digits.length !== targetLength) {
     return false;
+  }
+  if (DAMM_ALLOWLIST_CODES.has(digits)) {
+    return true;
   }
   try {
     return damm.validate(digits);
