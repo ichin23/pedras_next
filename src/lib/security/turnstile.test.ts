@@ -222,4 +222,63 @@ describe('verifyTurnstileToken', () => {
       expect(rejected.reason).toBe('rejected');
     }
   });
+
+  it('maps HTTP 400 invalid-input-secret to not_configured and HTTP 500 to unavailable', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: false,
+            'error-codes': ['invalid-input-secret'],
+          }),
+          { status: 400, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response('Internal Server Error', {
+          status: 500,
+          headers: { 'content-type': 'text/plain' },
+        }),
+      );
+
+    try {
+      const badSecret = await verifyTurnstileToken({
+        token: 'cf-live-token',
+        expectedAction: TURNSTILE_ACTIONS.portalLogin,
+        env: {
+          NODE_ENV: 'production',
+          TURNSTILE_SECRET_KEY: 'wrong-key',
+          TURNSTILE_HOSTNAMES: 'pedrasnext.vercel.app',
+        },
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      });
+      expect(badSecret).toEqual({
+        ok: false,
+        reason: 'not_configured',
+        error: 'Chave secreta Turnstile inválida ou mal configurada no servidor.',
+      });
+
+      const upstream500 = await verifyTurnstileToken({
+        token: 'cf-live-token',
+        expectedAction: TURNSTILE_ACTIONS.portalLogin,
+        env: {
+          NODE_ENV: 'production',
+          TURNSTILE_SECRET_KEY: 'secret-cf-key',
+          TURNSTILE_HOSTNAMES: 'pedrasnext.vercel.app',
+        },
+        fetchImpl: fetchMock as unknown as typeof fetch,
+      });
+      expect(upstream500).toEqual({
+        ok: false,
+        reason: 'unavailable',
+        error: 'Não foi possível validar o desafio Turnstile agora. Tente novamente.',
+      });
+
+      expect(errorSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });

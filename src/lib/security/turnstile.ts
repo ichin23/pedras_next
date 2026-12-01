@@ -147,14 +147,6 @@ export async function verifyTurnstileToken(params: {
       signal: controller.signal,
     });
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        reason: 'unavailable',
-        error: 'Não foi possível validar o desafio Turnstile agora. Tente novamente.',
-      };
-    }
-
     const payload = (await response.json().catch(() => null)) as {
       success?: boolean;
       action?: string;
@@ -162,15 +154,51 @@ export async function verifyTurnstileToken(params: {
       'error-codes'?: string[];
     } | null;
 
+    const errorCodes = Array.isArray(payload?.['error-codes']) ? payload['error-codes'] : [];
+
+    if (!response.ok) {
+      console.error('[turnstile] siteverify HTTP error', {
+        status: response.status,
+        errorCodes,
+        expectedAction: params.expectedAction,
+      });
+
+      if (
+        errorCodes.includes('invalid-input-secret') ||
+        errorCodes.includes('missing-input-secret')
+      ) {
+        return {
+          ok: false,
+          reason: 'not_configured',
+          error: 'Chave secreta Turnstile inválida ou mal configurada no servidor.',
+        };
+      }
+
+      return {
+        ok: false,
+        reason: 'unavailable',
+        error: 'Não foi possível validar o desafio Turnstile agora. Tente novamente.',
+      };
+    }
+
     const hostname =
       typeof payload?.hostname === 'string' ? payload.hostname.trim().toLowerCase() : '';
+    const hostnameMatched = expectedHostnames.has(hostname);
 
     if (
       !payload ||
       payload.success !== true ||
       payload.action !== params.expectedAction ||
-      !expectedHostnames.has(hostname)
+      !hostnameMatched
     ) {
+      console.warn('[turnstile] siteverify rejected', {
+        success: payload?.success ?? false,
+        errorCodes,
+        expectedAction: params.expectedAction,
+        actualAction: payload?.action ?? null,
+        hostnameMatched,
+      });
+
       return {
         ok: false,
         reason: 'rejected',
